@@ -10,6 +10,7 @@ import {
   isDuplicateAnswer,
   isRepeatAnswer,
   LANGUAGES,
+  LEADERBOARD_DURATION,
   LETTERS,
   maxPoints,
   points,
@@ -41,7 +42,7 @@ test("write, review and flag", () => {
   expect(match.board.phase).toBe("write");
   match.fastForward(1);
   expect(match.board.phase).toBe("review");
-  expect(match.board.writeEndsAt).toBe(null);
+  expect(match.board.phaseEndsAt).toBe(null);
   expect(match.board.answers[0]).toEqual({ [p0]: "Ant", [p1]: "Apple juice" });
   expect(match.board.answers[1]).toEqual({ [p0]: "Ant", [p1]: "" });
 
@@ -86,11 +87,84 @@ test("write, review and flag", () => {
     expect(match.board.categoryIndex).toBe(i + 1);
   }
 
-  // We stay on the last category for now.
+  // Then the leaderboard. p0's "Ant" only counts once, for the first category.
   const last = numCategories - 1;
   match.makeMove(p0, "ready", { categoryIndex: last, isReady: true });
   match.makeMove(p1, "ready", { categoryIndex: last, isReady: true });
-  expect(match.board.categoryIndex).toBe(last);
+  expect(match.board.phase).toBe("leaderboard");
+  expect(match.board.points).toEqual([{ [p0]: 1, [p1]: 1 }]);
+});
+
+const reviewEverything = (match: MatchTester<GS, G>) => {
+  const { userIds, categories } = match.board;
+  categories.forEach((_, categoryIndex) => {
+    for (const userId of userIds) {
+      match.makeMove(userId, "ready", { categoryIndex, isReady: true });
+    }
+  });
+};
+
+test("rounds", () => {
+  const match = new MatchTester<GS, G>({ game, numPlayers: 2 });
+  const [p0, p1] = match.board.userIds;
+  const { letters } = match.secretboard;
+
+  expect(new Set(letters).size).toBe(match.board.numRounds);
+  expect(match.board.letter).toBe(letters[0]);
+
+  // Round 1: p0 scores 1 point.
+  match.makeMove(p0, "write", { categoryIndex: 0, answer: "Anything" });
+  match.fastForward(WRITE_DURATION);
+  reviewEverything(match);
+  expect(match.board.phase).toBe("leaderboard");
+  expect(match.board.points).toEqual([{ [p0]: 1, [p1]: 0 }]);
+
+  // The next round starts when the timer runs out.
+  match.fastForward(LEADERBOARD_DURATION - 1);
+  expect(match.board.phase).toBe("leaderboard");
+  match.fastForward(1);
+  expect(match.board.phase).toBe("write");
+  expect(match.board.round).toBe(1);
+  expect(match.board.letter).toBe(letters[1]);
+  expect(match.playerboards[p0].answers[0]).toBe("");
+
+  // Round 2: p1 scores 1 point.
+  match.makeMove(p1, "write", { categoryIndex: 0, answer: "Anything" });
+  match.fastForward(WRITE_DURATION);
+  reviewEverything(match);
+
+  // Or when everyone is ready.
+  match.makeMove(p0, "nextRound", { round: 1, isReady: true });
+  expect(match.board.phase).toBe("leaderboard");
+  match.makeMove(p1, "nextRound", { round: 1, isReady: true });
+  expect(match.board.phase).toBe("write");
+  expect(match.board.round).toBe(2);
+  expect(match.board.letter).toBe(letters[2]);
+
+  // The timer of the previous leaderboard does not start another round.
+  match.fastForward(LEADERBOARD_DURATION);
+  expect(match.board.phase).toBe("write");
+  expect(match.board.round).toBe(2);
+
+  // The last round ends the match.
+  match.makeMove(p1, "write", { categoryIndex: 0, answer: "Anything" });
+  match.fastForward(WRITE_DURATION);
+  expect(match.matchHasEnded).toBe(false);
+  reviewEverything(match);
+  expect(match.board.phase).toBe("leaderboard");
+  expect(match.matchHasEnded).toBe(true);
+  expect(match.board.points).toEqual([
+    { [p0]: 1, [p1]: 0 },
+    { [p0]: 0, [p1]: 1 },
+    { [p0]: 0, [p1]: 1 },
+  ]);
+  expect(match.playerStats).toEqual({
+    [p0]: [{ key: "score", value: 1 }],
+    [p1]: [{ key: "score", value: 2 }],
+  });
+  expect(() =>
+    match.makeMove(p0, "nextRound", { round: 2, isReady: true }),
+  ).toThrow();
 });
 
 test("isRepeatAnswer", () => {
@@ -116,7 +190,9 @@ test.each(LANGUAGES)("letters for %s", (language) => {
       numPlayers: 1,
       matchSettings: { language },
     });
-    expect(LETTERS[language]).toContain(match.board.letter);
+    for (const letter of match.secretboard.letters) {
+      expect(LETTERS[language]).toContain(letter);
+    }
   }
 });
 

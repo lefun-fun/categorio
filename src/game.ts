@@ -1,10 +1,19 @@
-import { GameSettings, Locale, UserId } from "@lefun/core";
-import { BoardMove, Game, GameState, INIT_MOVE, PlayerMove } from "@lefun/game";
+import { GameSettings, GameStats, Locale, UserId } from "@lefun/core";
+import {
+  BoardMove,
+  Game,
+  GameState,
+  INIT_MOVE,
+  MoveSideEffects,
+  PlayerMove,
+} from "@lefun/game";
 
 // Shorter in the dev server, where we can't skip timers yet. `import.meta.env` is
 // undefined outside of Vite, e.g. when lingui imports the game.
 // TODO Remove once @lefun/dev-server has a "Run now" button for delayed moves.
 export const WRITE_DURATION = (import.meta.env?.DEV ? 15 : 3 * 60) * 1000;
+export const LEADERBOARD_DURATION = 10 * 1000;
+const NUM_ROUNDS = 3;
 
 // The letters a round can use, without the ones that start too few words.
 // Languages include a region, so that we can add e.g. France French later.
@@ -35,7 +44,7 @@ const CATEGORIES = [
 
 const NUM_CATEGORIES = CATEGORIES.length;
 
-export type Phase = "write" | "review";
+export type Phase = "write" | "review" | "leaderboard";
 
 export type B = {
   // The categories, common to every round.
@@ -47,14 +56,20 @@ export type B = {
   // The first `UserId` is the writer of the answer, the second is the flagger.
   flags: Record<UserId, Record<UserId, number>>[];
   round: number;
+  // In the board, so that changing `NUM_ROUNDS` doesn't break the matches in
+  // progress.
+  numRounds: number;
   phase: Phase;
   // The category being reviewed in the "review" phase.
   categoryIndex: number;
   letter: string;
-  // When the "write" phase ends, as a timestamp in milliseconds.
-  writeEndsAt: number | null;
-  // Who is ready to move on from the category being reviewed.
+  // When the current phase ends, as a timestamp in milliseconds, if it has a timer.
+  phaseEndsAt: number | null;
+  // Who is ready to move on from the category being reviewed, or from the
+  // leaderboard.
   isReady: Record<UserId, boolean>;
+  // For each round so far, the points of each player.
+  points: Record<UserId, number>[];
 };
 
 export type PB = {
@@ -62,7 +77,12 @@ export type PB = {
   answers: string[];
 };
 
-export type GS = GameState<B, PB>;
+export type SB = {
+  // The letter of each round, secret so that players don't know the next ones.
+  letters: string[];
+};
+
+export type GS = GameState<B, PB, SB>;
 
 type WritePayload = {
   categoryIndex: number;
@@ -80,18 +100,38 @@ type ReadyPayload = {
   isReady: boolean;
 };
 
+type NextRoundPayload = {
+  // The round the player is ready to move on from.
+  round: number;
+  isReady: boolean;
+};
+
+type StartRoundPayload = {
+  // The round to start.
+  round: number;
+};
+
 export type PMT = {
   write: WritePayload;
   flag: FlagPayload;
   ready: ReadyPayload;
+  nextRound: NextRoundPayload;
 };
 
 export type BMT = {
   endWrite: null;
+  startRound: StartRoundPayload;
 };
 
-type PM<K extends keyof PMT> = PlayerMove<GS, PMT[K], PMT, BMT>;
-type BM<P = null> = BoardMove<GS, P, PMT, BMT>;
+const playerStats = [
+  { key: "score", type: "integer", determinesRank: true },
+] as const satisfies GameStats;
+
+type PS = typeof playerStats;
+
+type PM<K extends keyof PMT> = PlayerMove<GS, PMT[K], PMT, BMT, PS>;
+type BM<P = null> = BoardMove<GS, P, PMT, BMT, PS>;
+type SideEffects = MoveSideEffects<PMT, BMT, PS>;
 
 const normalize = (answer: string) =>
   answer.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
@@ -231,10 +271,16 @@ const write: PM<"write"> = {
   },
 };
 
+const emptyAnswers = () => Array<string>(NUM_CATEGORIES).fill("");
+
+const startWriteTimer = (board: B, ts: number, _: SideEffects) => {
+  board.phaseEndsAt = ts + WRITE_DURATION;
+  _.delayMove("endWrite", WRITE_DURATION);
+};
+
 const initMove: BM = {
   execute({ board, ts, _ }) {
-    board.writeEndsAt = ts + WRITE_DURATION;
-    _.delayMove("endWrite", WRITE_DURATION);
+    startWriteTimer(board, ts, _);
   },
 };
 
@@ -242,7 +288,7 @@ const endWrite: BM = {
   execute({ board, playerboards }) {
     board.phase = "review";
     board.categoryIndex = 0;
-    board.writeEndsAt = null;
+    board.phaseEndsAt = null;
 
     const { userIds, categories } = board;
 
@@ -283,23 +329,119 @@ const flag: PM<"flag"> = {
 const notReady = (userIds: UserId[]) =>
   Object.fromEntries(userIds.map((userId) => [userId, false]));
 
+const everyoneIsReady = (board: B) =>
+  board.userIds.every((userId) => board.isReady[userId]);
+
+const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
+
+export const totalPoints = (points: B["points"], userId: UserId) =>
+  sum(points.map((pointsByUser) => pointsByUser[userId] ?? 0));
+
+// Add up the points of the round and show the leaderboard. The match ends after the
+// last round.
+function endReview(board: B, ts: number, _: SideEffects) {
+  const { userIds, categories } = board;
+
+  board.points.push(
+    Object.fromEntries(
+      userIds.map((userId) => [
+        userId,
+        sum(
+          categories.map((_category, categoryIndex) =>
+            points({ board, userId, categoryIndex }),
+          ),
+        ),
+      ]),
+    ),
+  );
+  board.phase = "leaderboard";
+
+  if (board.round === board.numRounds - 1) {
+    _.endMatch();
+    for (const userId of userIds) {
+      _.logPlayerStat(userId, "score", totalPoints(board.points, userId));
+    }
+    return;
+  }
+
+  board.phaseEndsAt = ts + LEADERBOARD_DURATION;
+  _.delayMove("startRound", { round: board.round + 1 }, LEADERBOARD_DURATION);
+}
+
 const ready: PM<"ready"> = {
   canDo({ board, payload }) {
     return (
       board.phase === "review" && board.categoryIndex === payload.categoryIndex
     );
   },
-  executeNow({ board, userId, payload }) {
+  executeNow({ board, userId, payload, ts, _ }) {
     board.isReady[userId] = payload.isReady;
 
-    const everyoneIsReady = board.userIds.every(
-      (userId) => board.isReady[userId],
-    );
+    if (!everyoneIsReady(board)) {
+      return;
+    }
 
-    // TODO Go to the leaderboard after the last category.
-    if (everyoneIsReady && board.categoryIndex < board.categories.length - 1) {
+    board.isReady = notReady(board.userIds);
+
+    if (board.categoryIndex < board.categories.length - 1) {
       board.categoryIndex++;
-      board.isReady = notReady(board.userIds);
+    } else {
+      endReview(board, ts, _);
+    }
+  },
+};
+
+function startRound({
+  board,
+  playerboards,
+  secretboard,
+  ts,
+  _,
+}: {
+  board: B;
+  playerboards: Record<UserId, PB>;
+  secretboard: SB;
+  ts: number;
+  _: SideEffects;
+}) {
+  board.round++;
+  board.phase = "write";
+  board.letter = secretboard.letters[board.round];
+  board.answers = [];
+  board.flags = [];
+  board.isReady = notReady(board.userIds);
+  for (const userId of board.userIds) {
+    playerboards[userId].answers = emptyAnswers();
+  }
+  startWriteTimer(board, ts, _);
+}
+
+const nextRound: PM<"nextRound"> = {
+  canDo({ board, payload }) {
+    return (
+      board.phase === "leaderboard" &&
+      board.round === payload.round &&
+      board.round < board.numRounds - 1
+    );
+  },
+  executeNow({ board, userId, payload }) {
+    board.isReady[userId] = payload.isReady;
+  },
+  // In `execute` because the next letter is in the secret board.
+  execute(options) {
+    if (everyoneIsReady(options.board)) {
+      startRound(options);
+    }
+  },
+};
+
+// When the leaderboard's timer runs out.
+const startRoundMove: BM<StartRoundPayload> = {
+  execute(options) {
+    const { board, payload } = options;
+    // Everyone might have been ready before the end of the timer.
+    if (board.phase === "leaderboard" && board.round === payload.round - 1) {
+      startRound(options);
     }
   },
 };
@@ -329,37 +471,39 @@ const gameSettings = [
 const game = {
   initialBoards: ({ players, random, matchSettings }) => {
     const language = matchSettings.language as Language;
+    const letters = random.shuffled(LETTERS[language]).slice(0, NUM_ROUNDS);
 
     const board: B = {
       categories: CATEGORIES,
       round: 0,
+      numRounds: NUM_ROUNDS,
       categoryIndex: 0,
       userIds: players,
       answers: [],
       flags: [],
-      letter: random.sample(LETTERS[language]),
+      letter: letters[0],
       phase: "write" as const,
-      writeEndsAt: null,
+      phaseEndsAt: null,
       isReady: notReady(players),
+      points: [],
     };
 
     const playerboards: Record<UserId, PB> = {};
 
     for (const userId of players) {
-      playerboards[userId] = {
-        answers: Array<string>(NUM_CATEGORIES).fill(""),
-      };
+      playerboards[userId] = { answers: emptyAnswers() };
     }
 
-    return { board, playerboards };
+    return { board, playerboards, secretboard: { letters } };
   },
-  playerMoves: { write, flag, ready },
-  boardMoves: { [INIT_MOVE]: initMove, endWrite },
+  playerMoves: { write, flag, ready, nextRound },
+  boardMoves: { [INIT_MOVE]: initMove, endWrite, startRound: startRoundMove },
   gameSettings,
+  playerStats,
   minPlayers: 1,
   maxPlayers: 10,
 } satisfies Game<GS, PMT, BMT>;
 
 export type G = typeof game;
 
-export { flag, game, ready, write };
+export { flag, game, nextRound, ready, write };

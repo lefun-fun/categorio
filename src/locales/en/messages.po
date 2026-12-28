@@ -77,6 +77,14 @@ msgid "Flag"
 msgstr "Flag"
 
 #: src/Board.tsx
+msgid "Leaderboard"
+msgstr "Leaderboard"
+
+#: src/Board.tsx
+msgid "Next round"
+msgstr "Next round"
+
+#: src/Board.tsx
 msgid "Ready"
 msgstr "Ready"
 

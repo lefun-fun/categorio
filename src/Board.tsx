@@ -3,13 +3,13 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import classNames from "classnames";
-import { ElementType, useState } from "react";
+import { ElementType, ReactNode, useState } from "react";
 
 import { UserId } from "@lefun/core";
 import { useIsPlayer, useMyUserId, useUsername } from "@lefun/ui";
 
 import { Flag } from "./Flag";
-import { flagProgress, maxPoints, Phase, points } from "./game";
+import { flagProgress, maxPoints, Phase, points, totalPoints } from "./game";
 import { useMakeMove, useSecondsLeft, useSelector } from "./hooks";
 import TextBox from "./TextBox";
 import { useFonts } from "./useFonts";
@@ -17,19 +17,21 @@ import { useFonts } from "./useFonts";
 const phaseNames: Record<Phase, MessageDescriptor> = {
   write: msg`Write`,
   review: msg`Review`,
+  leaderboard: msg`Leaderboard`,
 };
 
 const phaseToComponent: Record<Phase, ElementType> = {
   write: WriteContent,
   review: ReviewContent,
+  leaderboard: LeaderboardContent,
 };
 
 function Header() {
   const round = useSelector((state) => state.board.round);
   const phase = useSelector((state) => state.board.phase);
   const letter = useSelector((state) => state.board.letter);
-  const writeEndsAt = useSelector((state) => state.board.writeEndsAt);
-  const secondsLeft = useSecondsLeft(writeEndsAt);
+  const phaseEndsAt = useSelector((state) => state.board.phaseEndsAt);
+  const secondsLeft = useSecondsLeft(phaseEndsAt);
 
   const { _ } = useLingui();
 
@@ -43,7 +45,7 @@ function Header() {
           </span>
         </div>
       </div>
-      <div>
+      {phase !== "leaderboard" && (
         <div
           className={`h-10 w-10 text-4xl font-medium
         bg-white border border-black text-neutral-800 rounded-sm shadow-md
@@ -51,11 +53,11 @@ function Header() {
         >
           <div>{letter}</div>
         </div>
-      </div>
+      )}
       <div
         className={classNames(
           "flex-1 flex justify-end text-3xl tabular-nums",
-          secondsLeft !== null && secondsLeft <= 10
+          phase === "write" && secondsLeft !== null && secondsLeft <= 10
             ? "text-red-700"
             : "text-neutral-500",
         )}
@@ -127,29 +129,116 @@ function ReviewContent() {
   const category = useSelector(
     (state) => state.board.categories[categoryIndex],
   );
+  const makeMove = useMakeMove();
   return (
-    <div>
+    <div className="flex-1 flex flex-col min-h-0">
       <div className="flex justify-center">{category}</div>
-      <div className="flex-1 flex flex-col justify-between p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
+      <div className="flex-1 flex flex-col p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
         {userIds.map((userId: UserId) => (
           <ReviewPlayer key={userId} userId={userId} />
         ))}
       </div>
-      <ReadyButton />
+      <ReadyButton
+        label={<Trans>Ready</Trans>}
+        onToggle={(isReady) => makeMove("ready", { categoryIndex, isReady })}
+      />
     </div>
   );
 }
 
-function ReadyButton() {
+function LeaderboardContent() {
+  const userIds = useSelector((state) => state.board.userIds);
+  const round = useSelector((state) => state.board.round);
+  const numRounds = useSelector((state) => state.board.numRounds);
+  const points = useSelector((state) => state.board.points);
+  const makeMove = useMakeMove();
+
+  const totals = Object.fromEntries(
+    userIds.map((userId) => [userId, totalPoints(points, userId)]),
+  );
+  const topTotal = Math.max(...Object.values(totals));
+  const sortedUserIds = userIds.toSorted((a, b) => totals[b] - totals[a]);
+
+  return (
+    <div className="flex-1 flex flex-col min-h-0">
+      <div className="flex-1 flex flex-col p-2 vmd:p-3 space-y-2 overflow-y-auto">
+        {sortedUserIds.map((userId) => (
+          <LeaderboardPlayer
+            key={userId}
+            userId={userId}
+            total={totals[userId]}
+            // No "+N" after the first round: it would equal the total.
+            gained={round > 0 ? points[round][userId] : 0}
+            isFirst={totals[userId] === topTotal}
+          />
+        ))}
+      </div>
+      {round < numRounds - 1 && (
+        <ReadyButton
+          label={<Trans>Next round</Trans>}
+          onToggle={(isReady) => makeMove("nextRound", { round, isReady })}
+        />
+      )}
+    </div>
+  );
+}
+
+function LeaderboardPlayer({
+  userId,
+  total,
+  gained,
+  isFirst,
+}: {
+  userId: UserId;
+  total: number;
+  gained: number;
+  isFirst: boolean;
+}) {
+  const username = useUsername(userId);
+  const myUserId = useMyUserId();
+  return (
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      <div
+        className={classNames(
+          "text-right text-sm leading-4 text-neutral-800 line-clamp-2",
+          userId === myUserId && "font-medium",
+        )}
+      >
+        {username}
+      </div>
+      <div
+        className={classNames(
+          "w-12 text-center text-3xl tabular-nums bg-white border-b border-neutral-500",
+          total === 0
+            ? "text-neutral-400"
+            : isFirst
+              ? "text-primary"
+              : "text-neutral-800",
+        )}
+      >
+        {total}
+      </div>
+      <div className="self-start text-sm text-primary">
+        {gained > 0 && `+${gained}`}
+      </div>
+    </div>
+  );
+}
+
+function ReadyButton({
+  label,
+  onToggle,
+}: {
+  label: ReactNode;
+  onToggle: (isReady: boolean) => void;
+}) {
   const isPlayer = useIsPlayer();
   const myUserId = useMyUserId();
-  const categoryIndex = useSelector((state) => state.board.categoryIndex);
   const iAmReady = useSelector((state) => state.board.isReady[myUserId]);
   const numPlayers = useSelector((state) => state.board.userIds.length);
   const numReady = useSelector(
     (state) => Object.values(state.board.isReady).filter(Boolean).length,
   );
-  const makeMove = useMakeMove();
 
   if (!isPlayer) {
     return null;
@@ -164,9 +253,9 @@ function ReadyButton() {
             ? "border-neutral-500 text-neutral-700"
             : "border-primary text-primary",
         )}
-        onClick={() => makeMove("ready", { categoryIndex, isReady: !iAmReady })}
+        onClick={() => onToggle(!iAmReady)}
       >
-        {iAmReady ? <Trans>Undo</Trans> : <Trans>Ready</Trans>}
+        {iAmReady ? <Trans>Undo</Trans> : label}
         <span className="absolute right-3 bottom-2 text-xs normal-case">
           {numReady}/{numPlayers}
         </span>
