@@ -1,5 +1,9 @@
 import { UserId } from "@lefun/core";
-import { Game, GameState, PlayerMove } from "@lefun/game";
+import { BoardMove, Game, GameState, INIT_MOVE, PlayerMove } from "@lefun/game";
+
+export const WRITE_DURATION = 3 * 60 * 1000;
+
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 // Hard-code some categories for now.
 const CATEGORIES = [
@@ -36,6 +40,8 @@ export type B = {
   // The category being reviewed in the "review" phase.
   categoryIndex: number;
   letter: string;
+  // When the "write" phase ends, as a timestamp in milliseconds.
+  writeEndsAt: number | null;
 };
 
 export type PB = {
@@ -61,7 +67,12 @@ export type PMT = {
   nextCategory: null;
 };
 
-type PM<K extends keyof PMT> = PlayerMove<GS, PMT[K], PMT>;
+export type BMT = {
+  endWrite: null;
+};
+
+type PM<K extends keyof PMT> = PlayerMove<GS, PMT[K], PMT, BMT>;
+type BM<P = null> = BoardMove<GS, P, PMT, BMT>;
 
 const normalize = (answer: string) => answer.trim().toLowerCase();
 
@@ -92,16 +103,20 @@ const write: PM<"write"> = {
     const { answer, categoryIndex } = payload;
     playerboard.answers[categoryIndex] = answer;
   },
-  execute({ board, playerboards, userId }) {
-    // We are done with this phase when any player has entered all their answers.
-    const weAreDone = playerboards[userId].answers.every((a) => a.length > 0);
+};
 
-    if (!weAreDone) {
-      return;
-    }
+const initMove: BM = {
+  execute({ board, ts, _ }) {
+    board.writeEndsAt = ts + WRITE_DURATION;
+    _.delayMove("endWrite", WRITE_DURATION);
+  },
+};
 
+const endWrite: BM = {
+  execute({ board, playerboards }) {
     board.phase = "review";
     board.categoryIndex = 0;
+    board.writeEndsAt = null;
 
     const { userIds, categories } = board;
 
@@ -154,7 +169,7 @@ const nextCategory: PM<"nextCategory"> = {
 };
 
 const game = {
-  initialBoards: ({ players }) => {
+  initialBoards: ({ players, random }) => {
     const board: B = {
       categories: CATEGORIES,
       round: 0,
@@ -162,9 +177,9 @@ const game = {
       userIds: players,
       answers: [],
       votes: [],
-      // TODO No letter to start with, then a count them and then only we pick the letter.
-      letter: "A",
+      letter: random.sample(LETTERS),
       phase: "write" as const,
+      writeEndsAt: null,
     };
 
     const playerboards: Record<UserId, PB> = {};
@@ -178,9 +193,10 @@ const game = {
     return { board, playerboards };
   },
   playerMoves: { write, vote, nextCategory },
+  boardMoves: { [INIT_MOVE]: initMove, endWrite },
   minPlayers: 1,
   maxPlayers: 10,
-} satisfies Game<GS, PMT>;
+} satisfies Game<GS, PMT, BMT>;
 
 export type G = typeof game;
 

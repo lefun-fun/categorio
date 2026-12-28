@@ -2,6 +2,7 @@ import { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
+import classNames from "classnames";
 import { ElementType, useState } from "react";
 
 import { UserId } from "@lefun/core";
@@ -9,7 +10,7 @@ import { useIsPlayer, useUsername } from "@lefun/ui";
 
 import { Flag } from "./Flag";
 import { isRepeatAnswer, Phase } from "./game";
-import { useMakeMove, useSelector } from "./hooks";
+import { useMakeMove, useSecondsLeft, useSelector } from "./hooks";
 import TextBox from "./TextBox";
 import { useFonts } from "./useFonts";
 
@@ -27,6 +28,8 @@ function Header() {
   const round = useSelector((state) => state.board.round);
   const phase = useSelector((state) => state.board.phase);
   const letter = useSelector((state) => state.board.letter);
+  const writeEndsAt = useSelector((state) => state.board.writeEndsAt);
+  const secondsLeft = useSecondsLeft(writeEndsAt);
 
   const { _ } = useLingui();
 
@@ -49,7 +52,16 @@ function Header() {
           <div>{letter}</div>
         </div>
       </div>
-      <div className="ml-auto text-3xl text-neutral-500">123</div>
+      <div
+        className={classNames(
+          "ml-auto text-3xl tabular-nums",
+          secondsLeft !== null && secondsLeft <= 10
+            ? "text-red-700"
+            : "text-neutral-500",
+        )}
+      >
+        {secondsLeft}
+      </div>
     </div>
   );
 }

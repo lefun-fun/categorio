@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import { MatchTester } from "@lefun/game";
 
-import { G, game, GS, isRepeatAnswer } from "./game";
+import { G, game, GS, isRepeatAnswer, WRITE_DURATION } from "./game";
 
 const fillAnswers = (
   match: MatchTester<GS, G>,
@@ -19,16 +19,19 @@ test("write, review and vote", () => {
   const [p0, p1] = match.board.userIds;
   const numCategories = match.board.categories.length;
 
+  expect(match.board.letter).toMatch(/^[A-Z]$/);
+
   match.makeMove(p1, "write", { categoryIndex: 0, answer: "Apple juice" });
 
-  fillAnswers(match, p0, Array<string>(numCategories - 1).fill("Ant"));
+  // Filling all the answers does not end the phase: only the timer does.
+  fillAnswers(match, p0, Array<string>(numCategories).fill("Ant"));
   expect(match.board.phase).toBe("write");
 
-  match.makeMove(p0, "write", {
-    categoryIndex: numCategories - 1,
-    answer: "Attic",
-  });
+  match.fastForward(WRITE_DURATION - 1);
+  expect(match.board.phase).toBe("write");
+  match.fastForward(1);
   expect(match.board.phase).toBe("review");
+  expect(match.board.writeEndsAt).toBe(null);
   expect(match.board.answers[0]).toEqual({ [p0]: "Ant", [p1]: "Apple juice" });
   expect(match.board.answers[1]).toEqual({ [p0]: "Ant", [p1]: "" });
 
