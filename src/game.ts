@@ -50,6 +50,8 @@ export type B = {
   letter: string;
   // When the "write" phase ends, as a timestamp in milliseconds.
   writeEndsAt: number | null;
+  // Who is ready to move on from the category being reviewed.
+  isReady: Record<UserId, boolean>;
 };
 
 export type PB = {
@@ -69,10 +71,16 @@ type VotePayload = {
   writerId: UserId;
 };
 
+type ReadyPayload = {
+  // The category the player is ready to move on from.
+  categoryIndex: number;
+  isReady: boolean;
+};
+
 export type PMT = {
   write: WritePayload;
   vote: VotePayload;
-  nextCategory: null;
+  ready: ReadyPayload;
 };
 
 export type BMT = {
@@ -163,16 +171,27 @@ const vote: PM<"vote"> = {
   },
 };
 
-const nextCategory: PM<"nextCategory"> = {
-  canDo({ board }) {
-    // TODO Go to the next round after the last category.
+const notReady = (userIds: UserId[]) =>
+  Object.fromEntries(userIds.map((userId) => [userId, false]));
+
+const ready: PM<"ready"> = {
+  canDo({ board, payload }) {
     return (
-      board.phase === "review" &&
-      board.categoryIndex < board.categories.length - 1
+      board.phase === "review" && board.categoryIndex === payload.categoryIndex
     );
   },
-  executeNow({ board }) {
-    board.categoryIndex++;
+  executeNow({ board, userId, payload }) {
+    board.isReady[userId] = payload.isReady;
+
+    const everyoneIsReady = board.userIds.every(
+      (userId) => board.isReady[userId],
+    );
+
+    // TODO Go to the leaderboard after the last category.
+    if (everyoneIsReady && board.categoryIndex < board.categories.length - 1) {
+      board.categoryIndex++;
+      board.isReady = notReady(board.userIds);
+    }
   },
 };
 
@@ -212,6 +231,7 @@ const game = {
       letter: random.sample(LETTERS[language]),
       phase: "write" as const,
       writeEndsAt: null,
+      isReady: notReady(players),
     };
 
     const playerboards: Record<UserId, PB> = {};
@@ -224,7 +244,7 @@ const game = {
 
     return { board, playerboards };
   },
-  playerMoves: { write, vote, nextCategory },
+  playerMoves: { write, vote, ready },
   boardMoves: { [INIT_MOVE]: initMove, endWrite },
   gameSettings,
   minPlayers: 1,
@@ -233,4 +253,4 @@ const game = {
 
 export type G = typeof game;
 
-export { game, nextCategory, vote, write };
+export { game, ready, vote, write };

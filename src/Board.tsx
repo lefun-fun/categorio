@@ -6,7 +6,7 @@ import classNames from "classnames";
 import { ElementType, useState } from "react";
 
 import { UserId } from "@lefun/core";
-import { useIsPlayer, useUsername } from "@lefun/ui";
+import { useIsPlayer, useMyUserId, useUsername } from "@lefun/ui";
 
 import { Flag } from "./Flag";
 import { isRepeatAnswer, Phase } from "./game";
@@ -100,10 +100,6 @@ function ReviewContent() {
   const category = useSelector(
     (state) => state.board.categories[categoryIndex],
   );
-  const isLastCategory = useSelector(
-    (state) => categoryIndex === state.board.categories.length - 1,
-  );
-  const makeMove = useMakeMove();
   return (
     <div>
       <div className="flex justify-center">{category}</div>
@@ -112,11 +108,42 @@ function ReviewContent() {
           <ReviewPlayer key={userId} userId={userId} />
         ))}
       </div>
-      {!isLastCategory && (
-        <button onClick={() => makeMove("nextCategory")}>
-          <Trans>Next Category</Trans>
-        </button>
-      )}
+      <ReadyButton />
+    </div>
+  );
+}
+
+function ReadyButton() {
+  const isPlayer = useIsPlayer();
+  const myUserId = useMyUserId();
+  const categoryIndex = useSelector((state) => state.board.categoryIndex);
+  const iAmReady = useSelector((state) => state.board.isReady[myUserId]);
+  const numPlayers = useSelector((state) => state.board.userIds.length);
+  const numReady = useSelector(
+    (state) => Object.values(state.board.isReady).filter(Boolean).length,
+  );
+  const makeMove = useMakeMove();
+
+  if (!isPlayer) {
+    return null;
+  }
+
+  return (
+    <div className="p-2 vmd:p-3">
+      <button
+        className={classNames(
+          "relative w-full py-2 border bg-white uppercase font-medium",
+          iAmReady
+            ? "border-neutral-500 text-neutral-700"
+            : "border-primary text-primary",
+        )}
+        onClick={() => makeMove("ready", { categoryIndex, isReady: !iAmReady })}
+      >
+        {iAmReady ? <Trans>Undo</Trans> : <Trans>Ready</Trans>}
+        <span className="absolute right-3 bottom-2 text-xs normal-case">
+          {numReady}/{numPlayers}
+        </span>
+      </button>
     </div>
   );
 }

@@ -51,11 +51,33 @@ test("write, review and vote", () => {
   match.makeMove(p0, "vote", { categoryIndex: 0, writerId: p1 });
   expect(match.board.votes[0][p1][p0]).toBe(1);
 
-  for (let i = 1; i < numCategories; i++) {
-    match.makeMove(p1, "nextCategory");
-    expect(match.board.categoryIndex).toBe(i);
+  // We go to the next category when everyone is ready.
+  match.makeMove(p0, "ready", { categoryIndex: 0, isReady: true });
+  match.makeMove(p0, "ready", { categoryIndex: 0, isReady: true });
+  expect(match.board.categoryIndex).toBe(0);
+  match.makeMove(p0, "ready", { categoryIndex: 0, isReady: false });
+  match.makeMove(p1, "ready", { categoryIndex: 0, isReady: true });
+  expect(match.board.categoryIndex).toBe(0);
+  match.makeMove(p0, "ready", { categoryIndex: 0, isReady: true });
+  expect(match.board.categoryIndex).toBe(1);
+  expect(match.board.isReady).toEqual({ [p0]: false, [p1]: false });
+
+  // A late click for the previous category does not count for this one.
+  expect(() =>
+    match.makeMove(p0, "ready", { categoryIndex: 0, isReady: true }),
+  ).toThrow();
+
+  for (let i = 1; i < numCategories - 1; i++) {
+    match.makeMove(p0, "ready", { categoryIndex: i, isReady: true });
+    match.makeMove(p1, "ready", { categoryIndex: i, isReady: true });
+    expect(match.board.categoryIndex).toBe(i + 1);
   }
-  expect(() => match.makeMove(p1, "nextCategory")).toThrow();
+
+  // We stay on the last category for now.
+  const last = numCategories - 1;
+  match.makeMove(p0, "ready", { categoryIndex: last, isReady: true });
+  match.makeMove(p1, "ready", { categoryIndex: last, isReady: true });
+  expect(match.board.categoryIndex).toBe(last);
 });
 
 test("isRepeatAnswer", () => {

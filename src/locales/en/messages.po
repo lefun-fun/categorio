@@ -69,8 +69,8 @@ msgid "lefun.settings.language.options.fr_CA.shortLabel"
 msgstr "French"
 
 #: src/Board.tsx
-msgid "Next Category"
-msgstr "Next Category"
+msgid "Ready"
+msgstr "Ready"
 
 #: src/Board.tsx
 msgid "Review"
@@ -80,6 +80,10 @@ msgstr "Review"
 #: src/Board.tsx
 msgid "Round {0}"
 msgstr "Round {0}"
+
+#: src/Board.tsx
+msgid "Undo"
+msgstr "Undo"
 
 #: src/Board.tsx
 msgid "Write"

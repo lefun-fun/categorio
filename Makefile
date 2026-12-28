@@ -19,7 +19,7 @@ build:
 
 .PHONY: fix
 fix:
-	pnpm lingui extract
+	pnpm lingui extract --clean
 	pnpm eslint --fix .
 	pnpm prettier --write .
 
