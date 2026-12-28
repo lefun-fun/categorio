@@ -1,19 +1,13 @@
 import "./index.css";
 
-import {
-  makeUseSelector,
-  makeUseMakeMove,
-  useUsername,
-  useIsPlayer,
-  useMyUserId,
-} from "@lefun/ui";
+import { useIsPlayer, useUsername } from "@lefun/ui";
 
 import classNames from "classnames";
 import TextBox from "./TextBox";
 
 import { ElementType, useState } from "react";
 
-import { G, GS, Phase } from "categorio-game";
+import { isRepeatAnswer, Phase } from "categorio-game";
 
 import { MessageDescriptor } from "@lingui/core";
 import { Trans, msg } from "@lingui/macro";
@@ -22,9 +16,7 @@ import { useLingui } from "@lingui/react";
 import { useFonts } from "./useFonts";
 import { UserId } from "@lefun/core";
 import { Flag } from "./Flag";
-
-const useSelector = makeUseSelector<GS>();
-const useMakeMove = makeUseMakeMove<G>();
+import { useMakeMove, useSelector } from "./hooks";
 
 const phaseNames: Record<Phase, MessageDescriptor> = {
   write: msg`Write`,
@@ -70,7 +62,7 @@ function Header() {
 function AnswerInput({ index }: { index: number }) {
   const category = useSelector((state) => state.board.categories[index]);
   const answer = useSelector(
-    (state) => state.playerboard?.answers[state.board.round][index],
+    (state) => state.playerboard?.answers[index] ?? "",
   );
 
   const [newAnswer, setNewAnswer] = useState(answer);
@@ -97,8 +89,13 @@ function AnswerInput({ index }: { index: number }) {
 
 function ReviewContent() {
   const userIds = useSelector((state) => state.board.userIds);
-  const roundstep = useSelector((state) => state.board.roundStep);
-  const category = useSelector((state) => state.board.categories[roundstep]);
+  const categoryIndex = useSelector((state) => state.board.categoryIndex);
+  const category = useSelector(
+    (state) => state.board.categories[categoryIndex],
+  );
+  const isLastCategory = useSelector(
+    (state) => categoryIndex === state.board.categories.length - 1,
+  );
   const makeMove = useMakeMove();
   return (
     <div>
@@ -108,7 +105,11 @@ function ReviewContent() {
           <ReviewPlayer key={userId} userId={userId} />
         ))}
       </div>
-      <button onClick={() => makeMove("nextStep")}>Next Question</button>
+      {!isLastCategory && (
+        <button onClick={() => makeMove("nextCategory")}>
+          <Trans>Next Category</Trans>
+        </button>
+      )}
     </div>
   );
 }
@@ -128,21 +129,24 @@ function WriteContent() {
 
 function ReviewPlayer({ userId }: { userId: UserId }) {
   const username = useUsername(userId);
-  const playerUserId = useMyUserId();
-  const roundStep = useSelector((state) => state.board.roundStep);
-  const answers = useSelector((state) => state.board.answers[userId]);
-  const answer = answers[roundStep];
+  const categoryIndex = useSelector((state) => state.board.categoryIndex);
+  const answer = useSelector(
+    (state) => state.board.answers[categoryIndex][userId],
+  );
+  const isRepeat = useSelector((state) =>
+    isRepeatAnswer({ answers: state.board.answers, userId, categoryIndex }),
+  );
 
   return (
     <div className="flex justify-center">
       <TextBox
         caption={username || ""}
-        text={answer.answer}
-        strikeThrough={!answer.valid}
+        text={answer}
+        strikeThrough={isRepeat}
         readOnly={true}
         captionAlwaysOnTop={true}
       />
-      <Flag userId={playerUserId} answer={answer.answer}></Flag>
+      <Flag categoryIndex={categoryIndex} userId={userId} />
     </div>
   );
 }

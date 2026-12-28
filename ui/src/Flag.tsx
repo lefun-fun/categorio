@@ -1,24 +1,35 @@
 import { UserId } from "@lefun/core";
-import { makeUseSelector, makeUseMakeMove } from "@lefun/ui";
-import { G, GS } from "categorio-game";
-export function Flag({ userId, answer }: { userId: UserId; answer: string }) {
-  const useMakeMove = makeUseMakeMove<G>();
-  const useSelector = makeUseSelector<GS>();
-  let flagged: number = useSelector(
-    (state) => state.board.playerVotes[answer][userId],
+import { useIsPlayer, useMyUserId } from "@lefun/ui";
+
+import { useMakeMove, useSelector } from "./hooks";
+
+export function Flag({
+  categoryIndex,
+  userId,
+}: {
+  categoryIndex: number;
+  // The writer of the answer.
+  userId: UserId;
+}) {
+  const myUserId = useMyUserId();
+  const isPlayer = useIsPlayer();
+  const flagged = useSelector(
+    (state) => state.board.votes[categoryIndex][userId][myUserId] === 0,
   );
   const makeMove = useMakeMove();
-  console.log(flagged);
+
+  if (!isPlayer) {
+    return null;
+  }
+
   return (
-    <button
-      onClick={() => makeMove("vote", { userId: userId, answer: answer })}
-    >
+    <button onClick={() => makeMove("vote", { categoryIndex, userId })}>
       <svg
         xmlns="http://www.w3.org/2000/svg"
         width="24"
         height="24"
         viewBox="0 0 24 24"
-        fill={!!flagged ? "#000000" : "#D40000"}
+        fill={flagged ? "#D40000" : "#000000"}
         className="icon icon-tabler icons-tabler-filled icon-tabler-flag"
       >
         <path stroke="none" d="M0 0h24v24H0z" fill="none" />
