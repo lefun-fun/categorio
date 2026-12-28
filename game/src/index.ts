@@ -1,8 +1,6 @@
 import { UserId } from "@lefun/core";
 import { Game, PlayerMove, GameState } from "@lefun/game";
 
-const NUM_ROUNDS = 3;
-
 // Hard-code some categories for now.
 const CATEGORIES = [
   "Something You Can Drink",
@@ -25,66 +23,137 @@ const NUM_CATEGORIES = CATEGORIES.length;
 export type Phase = "write" | "review";
 
 export type B = {
+  // The categories, common to every round.
   categories: string[];
   userIds: UserId[];
-  // Info of the current round.
-  answers: Record<UserId, string[]>;
+  // For each category, the answer of each player for the current round.
+  answers: Record<UserId, string>[];
+  // For each category, how many points each voter gives to each answer.
+  // The first `UserId` is the writer of the answer, the second is the voter.
+  votes: Record<UserId, Record<UserId, number>>[];
   round: number;
-  roundStep: number;
   phase: Phase;
+  // The category being reviewed in the "review" phase.
+  categoryIndex: number;
   letter: string;
 };
 
 export type PB = {
-  // An array of answers for each round.
-  answers: string[][];
+  // The answers as the player is writing them during the "write" phase.
+  answers: string[];
 };
 
 export type GS = GameState<B, PB>;
 
 type WritePayload = {
-  index: number;
+  categoryIndex: number;
   answer: string;
 };
 
+type VotePayload = {
+  categoryIndex: number;
+  writerId: UserId;
+};
+
+const normalize = (answer: string) => answer.trim().toLowerCase();
+
+// Whether `userId` already gave the same answer for a previous category.
+export function isRepeatAnswer({
+  answers,
+  userId,
+  categoryIndex,
+}: {
+  answers: B["answers"];
+  userId: UserId;
+  categoryIndex: number;
+}): boolean {
+  const answer = normalize(answers[categoryIndex][userId]);
+  if (!answer) {
+    return false;
+  }
+  return answers
+    .slice(0, categoryIndex)
+    .some((a) => normalize(a[userId]) === answer);
+}
+
 const write: PlayerMove<GS, WritePayload> = {
-  executeNow({ board, playerboard, payload }) {
-    const { answer, index } = payload as WritePayload;
-    const { round } = board;
-    const answerRound = playerboard.answers[round];
-    if (answerRound) {
-      answerRound[index] = answer;
-    }
+  canDo({ board }) {
+    return board.phase === "write";
+  },
+  executeNow({ playerboard, payload }) {
+    const { answer, categoryIndex } = payload;
+    playerboard.answers[categoryIndex] = answer;
   },
   execute({ board, playerboards, userId }) {
-    const playerboard = playerboards[userId];
-    const { round } = board;
+    // We are done with this phase when any player has entered all their answers.
+    const weAreDone = playerboards[userId].answers.every((a) => a.length > 0);
 
-    const answerRound = playerboard.answers[round];
-    //Go to review phase when any player has entered 10 answers
-    if (answerRound.every((a) => a.length > 0)) {
-      board.phase = "review" as const;
-    } else {
+    if (!weAreDone) {
       return;
     }
 
-    board.answers = {};
+    board.phase = "review";
+    board.categoryIndex = 0;
 
-    for (const [userId, playerboard] of Object.entries(playerboards)) {
-      const playerAnswers = playerboard.answers[board.round];
-      board.answers[userId] = playerAnswers;
-    }
+    const { userIds, categories } = board;
+
+    board.answers = categories.map((_, categoryIndex) =>
+      Object.fromEntries(
+        userIds.map((userId) => [
+          userId,
+          playerboards[userId].answers[categoryIndex],
+        ]),
+      ),
+    );
+
+    // Every answer starts with 1 point from each voter.
+    // TODO Deal with 2-pointers.
+    const votesForOneAnswer = Object.fromEntries(
+      userIds.map((userId) => [userId, 1]),
+    );
+    board.votes = categories.map(() =>
+      Object.fromEntries(
+        userIds.map((userId) => [userId, { ...votesForOneAnswer }]),
+      ),
+    );
+  },
+};
+
+const vote: PlayerMove<GS, VotePayload> = {
+  canDo({ board, userId }) {
+    return board.phase === "review" && board.userIds.includes(userId);
+  },
+  executeNow({ board, userId, payload }) {
+    const { categoryIndex, writerId } = payload;
+    const votes = board.votes[categoryIndex][writerId];
+    // TODO `maxPoints` should be calculated from the answer.
+    const maxPoints = 1;
+    votes[userId] = (votes[userId] + 1) % (maxPoints + 1);
+  },
+};
+
+const nextCategory: PlayerMove<GS> = {
+  canDo({ board }) {
+    // TODO Go to the next round after the last category.
+    return (
+      board.phase === "review" &&
+      board.categoryIndex < board.categories.length - 1
+    );
+  },
+  executeNow({ board }) {
+    board.categoryIndex++;
   },
 };
 
 const game = {
   initialBoards: ({ players }) => {
-    const board = {
+    const board: B = {
       categories: CATEGORIES,
       round: 0,
-      roundStep: 0,
+      categoryIndex: 0,
       userIds: players,
-      answers: {},
+      answers: [],
+      votes: [],
       // TODO No letter to start with, then a count them and then only we pick the letter.
       letter: "A",
       phase: "write" as const,
@@ -94,17 +163,17 @@ const game = {
 
     for (const userId of players) {
       playerboards[userId] = {
-        answers: Array(NUM_ROUNDS).fill(Array(NUM_CATEGORIES).fill("")),
+        answers: Array(NUM_CATEGORIES).fill(""),
       };
     }
 
     return { board, playerboards };
   },
-  playerMoves: { write },
+  playerMoves: { write, vote, nextCategory },
   minPlayers: 1,
   maxPlayers: 10,
 } satisfies Game<GS>;
 
 export type G = typeof game;
 
-export { game, write };
+export { game, nextCategory, vote, write };

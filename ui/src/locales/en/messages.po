@@ -39,6 +39,10 @@ msgid "lefun.description"
 msgstr "This game is merely a template game."
 
 #: src/Board.tsx
+msgid "Next Category"
+msgstr "Next Category"
+
+#: src/Board.tsx
 msgid "Review"
 msgstr "Review"
 

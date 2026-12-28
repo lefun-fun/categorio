@@ -1,18 +1,13 @@
 import "./index.css";
 
-import {
-  makeUseSelector,
-  makeUseMakeMove,
-  useUsername,
-  useIsPlayer,
-} from "@lefun/ui";
+import { useIsPlayer, useUsername } from "@lefun/ui";
 
 import classNames from "classnames";
 import TextBox from "./TextBox";
 
 import { ElementType, useState } from "react";
 
-import { G, GS, Phase } from "categorio-game";
+import { isRepeatAnswer, Phase } from "categorio-game";
 
 import { MessageDescriptor } from "@lingui/core";
 import { Trans, msg } from "@lingui/macro";
@@ -20,9 +15,8 @@ import { useLingui } from "@lingui/react";
 
 import { useFonts } from "./useFonts";
 import { UserId } from "@lefun/core";
-
-const useSelector = makeUseSelector<GS>();
-const useMakeMove = makeUseMakeMove<G>();
+import { Flag } from "./Flag";
+import { useMakeMove, useSelector } from "./hooks";
 
 const phaseNames: Record<Phase, MessageDescriptor> = {
   write: msg`Write`,
@@ -65,10 +59,12 @@ function Header() {
   );
 }
 
-function AnswerInput({ index }: { index: number }) {
-  const category = useSelector((state) => state.board.categories[index]);
+function AnswerInput({ categoryIndex }: { categoryIndex: number }) {
+  const category = useSelector(
+    (state) => state.board.categories[categoryIndex],
+  );
   const answer = useSelector(
-    (state) => state.playerboard?.answers[state.board.round][index],
+    (state) => state.playerboard?.answers[categoryIndex] ?? "",
   );
 
   const [newAnswer, setNewAnswer] = useState(answer);
@@ -83,19 +79,26 @@ function AnswerInput({ index }: { index: number }) {
     <TextBox
       caption={category}
       text={newAnswer}
-      readonly={!isPlayer}
+      readOnly={!isPlayer}
       onChange={(text: string) => {
         setNewAnswer(text);
-        makeMove("write", { index, answer: text });
+        makeMove("write", { categoryIndex, answer: text });
       }}
+      strikeThrough={false}
     />
   );
 }
 
 function ReviewContent() {
   const userIds = useSelector((state) => state.board.userIds);
-  const roundstep = useSelector((state) => state.board.roundStep);
-  const category = useSelector((state) => state.board.categories[roundstep]);
+  const categoryIndex = useSelector((state) => state.board.categoryIndex);
+  const category = useSelector(
+    (state) => state.board.categories[categoryIndex],
+  );
+  const isLastCategory = useSelector(
+    (state) => categoryIndex === state.board.categories.length - 1,
+  );
+  const makeMove = useMakeMove();
   return (
     <div>
       <div className="flex justify-center">{category}</div>
@@ -104,6 +107,11 @@ function ReviewContent() {
           <ReviewPlayer key={userId} userId={userId} />
         ))}
       </div>
+      {!isLastCategory && (
+        <button onClick={() => makeMove("nextCategory")}>
+          <Trans>Next Category</Trans>
+        </button>
+      )}
     </div>
   );
 }
@@ -114,8 +122,8 @@ function WriteContent() {
     <div className="flex-1 flex flex-col justify-between p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
       {Array(numCategories)
         .fill(null)
-        .map((_, index) => (
-          <AnswerInput key={index} index={index} />
+        .map((_, categoryIndex) => (
+          <AnswerInput key={categoryIndex} categoryIndex={categoryIndex} />
         ))}
     </div>
   );
@@ -123,17 +131,25 @@ function WriteContent() {
 
 function ReviewPlayer({ userId }: { userId: UserId }) {
   const username = useUsername(userId);
-  const roundStep = useSelector((state) => state.board.roundStep);
-  const answers = useSelector((state) => state.board.answers[userId]);
-  const answer = answers[roundStep];
+  const categoryIndex = useSelector((state) => state.board.categoryIndex);
+  const answer = useSelector(
+    (state) => state.board.answers[categoryIndex][userId],
+  );
+  const isRepeat = useSelector((state) =>
+    isRepeatAnswer({ answers: state.board.answers, userId, categoryIndex }),
+  );
 
   return (
-    <TextBox
-      caption={username || ""}
-      text={answer}
-      readonly={true}
-      captionAlwaysOnTop={true}
-    />
+    <div className="flex justify-center">
+      <TextBox
+        caption={username || ""}
+        text={answer}
+        strikeThrough={isRepeat}
+        readOnly={true}
+        captionAlwaysOnTop={true}
+      />
+      <Flag categoryIndex={categoryIndex} writerId={userId} />
+    </div>
   );
 }
 
