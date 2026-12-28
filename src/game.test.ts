@@ -2,7 +2,15 @@ import { expect, test } from "vitest";
 
 import { MatchTester } from "@lefun/game";
 
-import { G, game, GS, isRepeatAnswer, WRITE_DURATION } from "./game";
+import {
+  G,
+  game,
+  GS,
+  isRepeatAnswer,
+  LANGUAGES,
+  LETTERS,
+  WRITE_DURATION,
+} from "./game";
 
 const fillAnswers = (
   match: MatchTester<GS, G>,
@@ -18,8 +26,6 @@ test("write, review and vote", () => {
   const match = new MatchTester<GS, G>({ game, numPlayers: 2 });
   const [p0, p1] = match.board.userIds;
   const numCategories = match.board.categories.length;
-
-  expect(match.board.letter).toMatch(/^[A-Z]$/);
 
   match.makeMove(p1, "write", { categoryIndex: 0, answer: "Apple juice" });
 
@@ -66,4 +72,15 @@ test("isRepeatAnswer", () => {
   expect(check("a", 2)).toBe(false);
   // Empty answers are never repeats.
   expect(check("b", 1)).toBe(false);
+});
+
+test.each(LANGUAGES)("letters for %s", (language) => {
+  for (let i = 0; i < 50; i++) {
+    const match = new MatchTester<GS, G>({
+      game,
+      numPlayers: 1,
+      matchSettings: { language },
+    });
+    expect(LETTERS[language]).toContain(match.board.letter);
+  }
 });

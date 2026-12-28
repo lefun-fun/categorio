@@ -38,6 +38,36 @@ msgstr ""
 msgid "lefun.description"
 msgstr "Ce jeu n'est qu'un template."
 
+#. js-lingui-explicit-id
+#: lefun
+msgid "lefun.settings.language.label"
+msgstr "Langue"
+
+#. js-lingui-explicit-id
+#: lefun
+msgid "lefun.settings.language.help"
+msgstr "Langue des catégories et des lettres"
+
+#. js-lingui-explicit-id
+#: lefun
+msgid "lefun.settings.language.options.en_US.label"
+msgstr "Anglais"
+
+#. js-lingui-explicit-id
+#: lefun
+msgid "lefun.settings.language.options.en_US.shortLabel"
+msgstr "Anglais"
+
+#. js-lingui-explicit-id
+#: lefun
+msgid "lefun.settings.language.options.fr_CA.label"
+msgstr "Français"
+
+#. js-lingui-explicit-id
+#: lefun
+msgid "lefun.settings.language.options.fr_CA.shortLabel"
+msgstr "Français"
+
 #: src/Board.tsx
 msgid "Next Category"
 msgstr "Catégorie suivante"

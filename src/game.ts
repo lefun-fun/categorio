@@ -1,9 +1,17 @@
-import { UserId } from "@lefun/core";
+import { GameSettings, Locale, UserId } from "@lefun/core";
 import { BoardMove, Game, GameState, INIT_MOVE, PlayerMove } from "@lefun/game";
 
 export const WRITE_DURATION = 3 * 60 * 1000;
 
-const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+// The letters a round can use, without the ones that start too few words.
+// Languages include a region, so that we can add e.g. France French later.
+export const LANGUAGES = ["en_US", "fr_CA"] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export const LETTERS: Record<Language, string[]> = {
+  en_US: [..."ABCDEFGHIJKLMNOPRSTW"],
+  fr_CA: [..."ABCDEFGHIJLMNOPQRSTUV"],
+};
 
 // Hard-code some categories for now.
 const CATEGORIES = [
@@ -168,8 +176,32 @@ const nextCategory: PM<"nextCategory"> = {
   },
 };
 
+// The default language for a match created by a player using `locale`.
+const DEFAULT_LANGUAGES: Record<Locale, Language> = {
+  en: "en_US",
+  fr: "fr_CA",
+};
+
+const gameSettings = [
+  {
+    key: "language",
+    alwaysShow: true,
+    options: [
+      { value: "en_US", isDefault: true },
+      { value: "fr_CA" },
+    ] satisfies {
+      value: Language;
+      isDefault?: boolean;
+    }[],
+    defaultFunc: ({ locale, previousMatchValue }) =>
+      previousMatchValue || DEFAULT_LANGUAGES[locale],
+  },
+] satisfies GameSettings;
+
 const game = {
-  initialBoards: ({ players, random }) => {
+  initialBoards: ({ players, random, matchSettings }) => {
+    const language = matchSettings.language as Language;
+
     const board: B = {
       categories: CATEGORIES,
       round: 0,
@@ -177,7 +209,7 @@ const game = {
       userIds: players,
       answers: [],
       votes: [],
-      letter: random.sample(LETTERS),
+      letter: random.sample(LETTERS[language]),
       phase: "write" as const,
       writeEndsAt: null,
     };
@@ -194,6 +226,7 @@ const game = {
   },
   playerMoves: { write, vote, nextCategory },
   boardMoves: { [INIT_MOVE]: initMove, endWrite },
+  gameSettings,
   minPlayers: 1,
   maxPlayers: 10,
 } satisfies Game<GS, PMT, BMT>;
