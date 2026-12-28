@@ -116,7 +116,7 @@ export function isRepeatAnswer({
 }
 
 // The points an answer is worth before flags: 2 for two words or more that all start
-// with the letter.
+// with the letter, 0 for a repeat or a duplicate.
 export function maxPoints({
   answers,
   letter,
@@ -129,7 +129,11 @@ export function maxPoints({
   categoryIndex: number;
 }): number {
   const words = normalize(answers[categoryIndex][userId]).split(/\s+/);
-  if (!words[0] || isRepeatAnswer({ answers, userId, categoryIndex })) {
+  if (
+    !words[0] ||
+    isRepeatAnswer({ answers, userId, categoryIndex }) ||
+    isDuplicateAnswer({ answers, userId, categoryIndex })
+  ) {
     return 0;
   }
   const l = normalize(letter);
@@ -195,6 +199,26 @@ export function flagProgress(args: AnswerArgs): { zero: number; one: number } {
   const zero = Math.min(count(0), needed);
   const one = Math.min(count(1), needed - zero);
   return { zero: zero / needed, one: one / needed };
+}
+
+// Whether another player gave the same answer for the same category.
+export function isDuplicateAnswer({
+  answers,
+  userId,
+  categoryIndex,
+}: {
+  answers: B["answers"];
+  userId: UserId;
+  categoryIndex: number;
+}): boolean {
+  const answersByUser = answers[categoryIndex];
+  const answer = normalize(answersByUser[userId]);
+  if (!answer) {
+    return false;
+  }
+  return Object.entries(answersByUser).some(
+    ([otherId, other]) => otherId !== userId && normalize(other) === answer,
+  );
 }
 
 const write: PM<"write"> = {

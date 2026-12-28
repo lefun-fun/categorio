@@ -7,6 +7,7 @@ import {
   G,
   game,
   GS,
+  isDuplicateAnswer,
   isRepeatAnswer,
   LANGUAGES,
   LETTERS,
@@ -119,6 +120,18 @@ test.each(LANGUAGES)("letters for %s", (language) => {
   }
 });
 
+test("isDuplicateAnswer", () => {
+  const answers = [{ a: "Apple", b: " apple ", c: "Ant", d: "", e: "" }];
+  const check = (userId: string) =>
+    isDuplicateAnswer({ answers, userId, categoryIndex: 0 });
+
+  expect(check("a")).toBe(true);
+  expect(check("b")).toBe(true);
+  expect(check("c")).toBe(false);
+  // Empty answers are never duplicates.
+  expect(check("d")).toBe(false);
+});
+
 const C = "C";
 
 test("maxPoints", () => {
@@ -142,11 +155,17 @@ test("maxPoints", () => {
   expect(check("")).toBe(0);
   expect(check("  ")).toBe(0);
 
-  // Repeats are worth nothing.
-  const answers = [{ a: "Carnival" }, { a: "carnival" }];
-  expect(maxPoints({ answers, letter: C, userId: "a", categoryIndex: 1 })).toBe(
-    0,
-  );
+  // Repeats and duplicates are worth nothing.
+  const repeats = [{ a: "Carnival" }, { a: "carnival" }];
+  expect(
+    maxPoints({ answers: repeats, letter: C, userId: "a", categoryIndex: 1 }),
+  ).toBe(0);
+  const duplicates = [{ a: "Carnival", b: "Carnaval", c: "carnaval" }];
+  expect(
+    ["a", "b", "c"].map((userId) =>
+      maxPoints({ answers: duplicates, letter: C, userId, categoryIndex: 0 }),
+    ),
+  ).toEqual([1, 0, 0]);
 });
 
 test.each([

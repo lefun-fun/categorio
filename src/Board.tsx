@@ -9,7 +9,7 @@ import { UserId } from "@lefun/core";
 import { useIsPlayer, useMyUserId, useUsername } from "@lefun/ui";
 
 import { Flag } from "./Flag";
-import { flagProgress, isRepeatAnswer, maxPoints, Phase, points } from "./game";
+import { flagProgress, maxPoints, Phase, points } from "./game";
 import { useMakeMove, useSecondsLeft, useSelector } from "./hooks";
 import TextBox from "./TextBox";
 import { useFonts } from "./useFonts";
@@ -196,9 +196,6 @@ function ReviewPlayer({ userId }: { userId: UserId }) {
   const answer = useSelector(
     (state) => state.board.answers[categoryIndex][userId],
   );
-  const isRepeat = useSelector((state) =>
-    isRepeatAnswer({ answers: state.board.answers, userId, categoryIndex }),
-  );
   const max = useSelector((state) =>
     maxPoints({
       answers: state.board.answers,
@@ -225,7 +222,7 @@ function ReviewPlayer({ userId }: { userId: UserId }) {
         <TextBox
           caption={username || ""}
           text={answer}
-          strikeThrough={isRepeat || (max > 0 && numPoints === 0)}
+          strikeThrough={answer.trim() !== "" && numPoints === 0}
           faded={max === 0}
           readOnly={true}
           captionAlwaysOnTop={true}
