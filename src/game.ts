@@ -1,7 +1,10 @@
 import { GameSettings, Locale, UserId } from "@lefun/core";
 import { BoardMove, Game, GameState, INIT_MOVE, PlayerMove } from "@lefun/game";
 
-export const WRITE_DURATION = 3 * 60 * 1000;
+// Shorter in the dev server, where we can't skip timers yet. `import.meta.env` is
+// undefined outside of Vite, e.g. when lingui imports the game.
+// TODO Remove once @lefun/dev-server has a "Run now" button for delayed moves.
+export const WRITE_DURATION = (import.meta.env?.DEV ? 15 : 3 * 60) * 1000;
 
 // The letters a round can use, without the ones that start too few words.
 // Languages include a region, so that we can add e.g. France French later.
