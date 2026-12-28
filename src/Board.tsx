@@ -35,7 +35,7 @@ function Header() {
 
   return (
     <div className="flex p-1.5 pb-2">
-      <div className="mr-auto">
+      <div className="flex-1">
         <div className="flex flex-col leading-5 text-neutral-700">
           <Trans>Round {round + 1}</Trans>
           <span className="text-primary font-medium">
@@ -54,14 +54,41 @@ function Header() {
       </div>
       <div
         className={classNames(
-          "ml-auto text-3xl tabular-nums",
+          "flex-1 flex justify-end text-3xl tabular-nums",
           secondsLeft !== null && secondsLeft <= 10
             ? "text-red-700"
             : "text-neutral-500",
         )}
       >
-        {secondsLeft}
+        {phase === "review" ? <ReviewProgress /> : secondsLeft}
       </div>
+    </div>
+  );
+}
+
+function ReviewProgress() {
+  const numCategories = useSelector((state) => state.board.categories.length);
+  const categoryIndex = useSelector((state) => state.board.categoryIndex);
+  return (
+    <div
+      className="grid gap-1 pt-1 h-fit"
+      style={{
+        gridTemplateColumns: `repeat(${Math.ceil(numCategories / 2)}, auto)`,
+      }}
+    >
+      {Array.from({ length: numCategories }, (_, i) => (
+        <div
+          key={i}
+          className={classNames(
+            "size-1.5 rounded-full",
+            i === categoryIndex
+              ? "bg-primary"
+              : i < categoryIndex
+                ? "bg-neutral-500"
+                : "bg-neutral-300",
+          )}
+        />
+      ))}
     </div>
   );
 }
