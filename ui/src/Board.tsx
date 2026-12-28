@@ -59,10 +59,12 @@ function Header() {
   );
 }
 
-function AnswerInput({ index }: { index: number }) {
-  const category = useSelector((state) => state.board.categories[index]);
+function AnswerInput({ categoryIndex }: { categoryIndex: number }) {
+  const category = useSelector(
+    (state) => state.board.categories[categoryIndex],
+  );
   const answer = useSelector(
-    (state) => state.playerboard?.answers[index] ?? "",
+    (state) => state.playerboard?.answers[categoryIndex] ?? "",
   );
 
   const [newAnswer, setNewAnswer] = useState(answer);
@@ -80,7 +82,7 @@ function AnswerInput({ index }: { index: number }) {
       readOnly={!isPlayer}
       onChange={(text: string) => {
         setNewAnswer(text);
-        makeMove("write", { index, answer: text });
+        makeMove("write", { categoryIndex, answer: text });
       }}
       strikeThrough={false}
     />
@@ -120,8 +122,8 @@ function WriteContent() {
     <div className="flex-1 flex flex-col justify-between p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
       {Array(numCategories)
         .fill(null)
-        .map((_, index) => (
-          <AnswerInput key={index} index={index} />
+        .map((_, categoryIndex) => (
+          <AnswerInput key={categoryIndex} categoryIndex={categoryIndex} />
         ))}
     </div>
   );
@@ -146,7 +148,7 @@ function ReviewPlayer({ userId }: { userId: UserId }) {
         readOnly={true}
         captionAlwaysOnTop={true}
       />
-      <Flag categoryIndex={categoryIndex} userId={userId} />
+      <Flag categoryIndex={categoryIndex} writerId={userId} />
     </div>
   );
 }

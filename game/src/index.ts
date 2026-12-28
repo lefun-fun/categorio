@@ -46,14 +46,13 @@ export type PB = {
 export type GS = GameState<B, PB>;
 
 type WritePayload = {
-  index: number;
+  categoryIndex: number;
   answer: string;
 };
 
 type VotePayload = {
   categoryIndex: number;
-  // The writer of the answer being voted on.
-  userId: UserId;
+  writerId: UserId;
 };
 
 const normalize = (answer: string) => answer.trim().toLowerCase();
@@ -82,8 +81,8 @@ const write: PlayerMove<GS, WritePayload> = {
     return board.phase === "write";
   },
   executeNow({ playerboard, payload }) {
-    const { answer, index } = payload;
-    playerboard.answers[index] = answer;
+    const { answer, categoryIndex } = payload;
+    playerboard.answers[categoryIndex] = answer;
   },
   execute({ board, playerboards, userId }) {
     // We are done with this phase when any player has entered all their answers.
@@ -125,7 +124,7 @@ const vote: PlayerMove<GS, VotePayload> = {
     return board.phase === "review" && board.userIds.includes(userId);
   },
   executeNow({ board, userId, payload }) {
-    const { categoryIndex, userId: writerId } = payload;
+    const { categoryIndex, writerId } = payload;
     const votes = board.votes[categoryIndex][writerId];
     // TODO `maxPoints` should be calculated from the answer.
     const maxPoints = 1;

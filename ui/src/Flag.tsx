@@ -5,16 +5,15 @@ import { useMakeMove, useSelector } from "./hooks";
 
 export function Flag({
   categoryIndex,
-  userId,
+  writerId,
 }: {
   categoryIndex: number;
-  // The writer of the answer.
-  userId: UserId;
+  writerId: UserId;
 }) {
   const myUserId = useMyUserId();
   const isPlayer = useIsPlayer();
   const flagged = useSelector(
-    (state) => state.board.votes[categoryIndex][userId][myUserId] === 0,
+    (state) => state.board.votes[categoryIndex][writerId][myUserId] === 0,
   );
   const makeMove = useMakeMove();
 
@@ -23,7 +22,7 @@ export function Flag({
   }
 
   return (
-    <button onClick={() => makeMove("vote", { categoryIndex, userId })}>
+    <button onClick={() => makeMove("vote", { categoryIndex, writerId })}>
       <svg
         xmlns="http://www.w3.org/2000/svg"
         width="24"
