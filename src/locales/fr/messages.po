@@ -69,6 +69,14 @@ msgid "lefun.settings.language.options.fr_CA.shortLabel"
 msgstr "Français"
 
 #: src/Board.tsx
+msgid "{numPoints}<0>pts</0>"
+msgstr "{numPoints}<0>pts</0>"
+
+#: src/Flag.tsx
+msgid "Flag"
+msgstr "Signaler"
+
+#: src/Board.tsx
 msgid "Ready"
 msgstr "Prêt"
 

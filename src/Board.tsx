@@ -9,7 +9,7 @@ import { UserId } from "@lefun/core";
 import { useIsPlayer, useMyUserId, useUsername } from "@lefun/ui";
 
 import { Flag } from "./Flag";
-import { isRepeatAnswer, Phase } from "./game";
+import { flagProgress, isRepeatAnswer, maxPoints, Phase, points } from "./game";
 import { useMakeMove, useSecondsLeft, useSelector } from "./hooks";
 import TextBox from "./TextBox";
 import { useFonts } from "./useFonts";
@@ -163,6 +163,7 @@ function WriteContent() {
 
 function ReviewPlayer({ userId }: { userId: UserId }) {
   const username = useUsername(userId);
+  const isPlayer = useIsPlayer();
   const categoryIndex = useSelector((state) => state.board.categoryIndex);
   const answer = useSelector(
     (state) => state.board.answers[categoryIndex][userId],
@@ -170,17 +171,66 @@ function ReviewPlayer({ userId }: { userId: UserId }) {
   const isRepeat = useSelector((state) =>
     isRepeatAnswer({ answers: state.board.answers, userId, categoryIndex }),
   );
+  const max = useSelector((state) =>
+    maxPoints({
+      answers: state.board.answers,
+      letter: state.board.letter,
+      userId,
+      categoryIndex,
+    }),
+  );
+  const numPoints = useSelector((state) =>
+    points({ board: state.board, userId, categoryIndex }),
+  );
+  const progressZero = useSelector(
+    (state) => flagProgress({ board: state.board, userId, categoryIndex }).zero,
+  );
+  const progressOne = useSelector(
+    (state) => flagProgress({ board: state.board, userId, categoryIndex }).one,
+  );
+
+  const canFlag = isPlayer && max > 0;
 
   return (
-    <div className="flex justify-center">
-      <TextBox
-        caption={username || ""}
-        text={answer}
-        strikeThrough={isRepeat}
-        readOnly={true}
-        captionAlwaysOnTop={true}
-      />
-      <Flag categoryIndex={categoryIndex} writerId={userId} />
+    <div className="flex items-center gap-2">
+      <div className="flex-1">
+        <TextBox
+          caption={username || ""}
+          text={answer}
+          strikeThrough={isRepeat || (max > 0 && numPoints === 0)}
+          faded={max === 0}
+          readOnly={true}
+          captionAlwaysOnTop={true}
+          end={
+            max > 0 ? (
+              <span
+                className={classNames(
+                  numPoints === 0 ? "text-red-700" : "text-neutral-700",
+                )}
+              >
+                <Trans>
+                  {numPoints}
+                  <span className="text-xs">pts</span>
+                </Trans>
+              </span>
+            ) : undefined
+          }
+        >
+          <div className="absolute left-0 bottom-0 h-0.5 w-full flex">
+            <div
+              className="bg-red-700"
+              style={{ width: `${progressZero * 100}%` }}
+            />
+            <div
+              className="bg-amber-600"
+              style={{ width: `${progressOne * 100}%` }}
+            />
+          </div>
+        </TextBox>
+      </div>
+      <div className="w-6">
+        {canFlag && <Flag categoryIndex={categoryIndex} writerId={userId} />}
+      </div>
     </div>
   );
 }

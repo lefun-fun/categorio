@@ -43,9 +43,9 @@ export type B = {
   userIds: UserId[];
   // For each category, the answer of each player for the current round.
   answers: Record<UserId, string>[];
-  // For each category, how many points each voter gives to each answer.
-  // The first `UserId` is the writer of the answer, the second is the voter.
-  votes: Record<UserId, Record<UserId, number>>[];
+  // For each category, how many points each player takes away from each answer.
+  // The first `UserId` is the writer of the answer, the second is the flagger.
+  flags: Record<UserId, Record<UserId, number>>[];
   round: number;
   phase: Phase;
   // The category being reviewed in the "review" phase.
@@ -69,7 +69,7 @@ type WritePayload = {
   answer: string;
 };
 
-type VotePayload = {
+type FlagPayload = {
   categoryIndex: number;
   writerId: UserId;
 };
@@ -82,7 +82,7 @@ type ReadyPayload = {
 
 export type PMT = {
   write: WritePayload;
-  vote: VotePayload;
+  flag: FlagPayload;
   ready: ReadyPayload;
 };
 
@@ -93,7 +93,8 @@ export type BMT = {
 type PM<K extends keyof PMT> = PlayerMove<GS, PMT[K], PMT, BMT>;
 type BM<P = null> = BoardMove<GS, P, PMT, BMT>;
 
-const normalize = (answer: string) => answer.trim().toLowerCase();
+const normalize = (answer: string) =>
+  answer.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 
 // Whether `userId` already gave the same answer for a previous category.
 export function isRepeatAnswer({
@@ -112,6 +113,88 @@ export function isRepeatAnswer({
   return answers
     .slice(0, categoryIndex)
     .some((a) => normalize(a[userId]) === answer);
+}
+
+// The points an answer is worth before flags: 2 for two words or more that all start
+// with the letter.
+export function maxPoints({
+  answers,
+  letter,
+  userId,
+  categoryIndex,
+}: {
+  answers: B["answers"];
+  letter: string;
+  userId: UserId;
+  categoryIndex: number;
+}): number {
+  const words = normalize(answers[categoryIndex][userId]).split(/\s+/);
+  if (!words[0] || isRepeatAnswer({ answers, userId, categoryIndex })) {
+    return 0;
+  }
+  const l = normalize(letter);
+  return words.length >= 2 && words.every((w) => w.startsWith(l)) ? 2 : 1;
+}
+
+type AnswerArgs = {
+  board: Pick<B, "answers" | "letter" | "flags" | "userIds">;
+  userId: UserId;
+  categoryIndex: number;
+};
+
+const answerMaxPoints = ({ board, userId, categoryIndex }: AnswerArgs) =>
+  maxPoints({
+    answers: board.answers,
+    letter: board.letter,
+    userId,
+    categoryIndex,
+  });
+
+// How many points `flaggerId` takes away from an answer.
+const pointsTakenBy = (
+  { board, userId, categoryIndex }: AnswerArgs,
+  flaggerId: UserId,
+) => board.flags[categoryIndex][userId][flaggerId] ?? 0;
+
+// How many points each other player takes away from an answer.
+const pointsTakenByOthers = (args: AnswerArgs) =>
+  args.board.userIds
+    .filter((flaggerId) => flaggerId !== args.userId)
+    .map((flaggerId) => pointsTakenBy(args, flaggerId));
+
+const numFlagsToLosePoint = (numFlaggers: number) =>
+  Math.floor(numFlaggers / 2) + 1;
+
+// An answer loses a point when its writer takes it away, or when more than half of
+// the other players do.
+export function points(args: AnswerArgs): number {
+  const takenByWriter = pointsTakenBy(args, args.userId);
+  const takenByOthers = pointsTakenByOthers(args).sort((a, b) => b - a);
+  const takenByMajority =
+    takenByOthers.length === 0
+      ? 0
+      : takenByOthers[numFlagsToLosePoint(takenByOthers.length) - 1];
+  return answerMaxPoints(args) - Math.max(takenByWriter, takenByMajority);
+}
+
+// The flags giving an answer 0 points, and 1 point, as fractions of the flags needed
+// to decide. The writer's own flag decides alone.
+export function flagProgress(args: AnswerArgs): { zero: number; one: number } {
+  const max = answerMaxPoints(args);
+  if (max === 0) {
+    return { zero: 0, one: 0 };
+  }
+  const takenByOthers = pointsTakenByOthers(args);
+  const takenByWriter = pointsTakenBy(args, args.userId);
+  const needed = numFlagsToLosePoint(takenByOthers.length);
+  const gives = (taken: number, numPoints: number) =>
+    taken > 0 && max - taken === numPoints;
+  const count = (numPoints: number) =>
+    takenByOthers.filter((taken) => gives(taken, numPoints)).length +
+    (gives(takenByWriter, numPoints) ? needed : 0);
+  const zero = Math.min(count(0), needed);
+  const one = Math.min(count(1), needed - zero);
+  return { zero: zero / needed, one: one / needed };
 }
 
 const write: PM<"write"> = {
@@ -148,29 +231,28 @@ const endWrite: BM = {
       ),
     );
 
-    // Every answer starts with 1 point from each voter.
-    // TODO Deal with 2-pointers.
-    const votesForOneAnswer = Object.fromEntries(
-      userIds.map((userId) => [userId, 1]),
-    );
-    board.votes = categories.map(() =>
-      Object.fromEntries(
-        userIds.map((userId) => [userId, { ...votesForOneAnswer }]),
-      ),
+    board.flags = categories.map(() =>
+      Object.fromEntries(userIds.map((userId) => [userId, {}])),
     );
   },
 };
 
-const vote: PM<"vote"> = {
-  canDo({ board }) {
-    return board.phase === "review";
+// Take away one more point from an answer, or give them all back.
+const flag: PM<"flag"> = {
+  canDo({ board, payload }) {
+    const { categoryIndex, writerId } = payload;
+    return (
+      board.phase === "review" &&
+      categoryIndex === board.categoryIndex &&
+      board.userIds.includes(writerId) &&
+      answerMaxPoints({ board, userId: writerId, categoryIndex }) > 0
+    );
   },
   executeNow({ board, userId, payload }) {
     const { categoryIndex, writerId } = payload;
-    const votes = board.votes[categoryIndex][writerId];
-    // TODO `maxPoints` should be calculated from the answer.
-    const maxPoints = 1;
-    votes[userId] = (votes[userId] + 1) % (maxPoints + 1);
+    const max = answerMaxPoints({ board, userId: writerId, categoryIndex });
+    const flags = board.flags[categoryIndex][writerId];
+    flags[userId] = ((flags[userId] ?? 0) + 1) % (max + 1);
   },
 };
 
@@ -230,7 +312,7 @@ const game = {
       categoryIndex: 0,
       userIds: players,
       answers: [],
-      votes: [],
+      flags: [],
       letter: random.sample(LETTERS[language]),
       phase: "write" as const,
       writeEndsAt: null,
@@ -247,7 +329,7 @@ const game = {
 
     return { board, playerboards };
   },
-  playerMoves: { write, vote, ready },
+  playerMoves: { write, flag, ready },
   boardMoves: { [INIT_MOVE]: initMove, endWrite },
   gameSettings,
   minPlayers: 1,
@@ -256,4 +338,4 @@ const game = {
 
 export type G = typeof game;
 
-export { game, ready, vote, write };
+export { flag, game, ready, write };

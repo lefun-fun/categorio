@@ -1,6 +1,10 @@
-import { UserId } from "@lefun/core";
-import { useIsPlayer, useMyUserId } from "@lefun/ui";
+import { useLingui } from "@lingui/react/macro";
+import classNames from "classnames";
 
+import { UserId } from "@lefun/core";
+import { useMyUserId } from "@lefun/ui";
+
+import { maxPoints } from "./game";
 import { useMakeMove, useSelector } from "./hooks";
 
 export function Flag({
@@ -11,29 +15,75 @@ export function Flag({
   writerId: UserId;
 }) {
   const myUserId = useMyUserId();
-  const isPlayer = useIsPlayer();
-  const flagged = useSelector(
-    (state) => state.board.votes[categoryIndex][writerId][myUserId] === 0,
+  const max = useSelector((state) =>
+    maxPoints({
+      answers: state.board.answers,
+      letter: state.board.letter,
+      userId: writerId,
+      categoryIndex,
+    }),
+  );
+  const pointsTaken = useSelector(
+    (state) => state.board.flags[categoryIndex][writerId][myUserId] ?? 0,
   );
   const makeMove = useMakeMove();
-
-  if (!isPlayer) {
-    return null;
-  }
+  const { t } = useLingui();
 
   return (
-    <button onClick={() => makeMove("vote", { categoryIndex, writerId })}>
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill={flagged ? "#D40000" : "#000000"}
-        className="icon icon-tabler icons-tabler-filled icon-tabler-flag"
-      >
-        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-        <path d="M4 5a1 1 0 0 1 .3 -.714a6 6 0 0 1 8.213 -.176l.351 .328a4 4 0 0 0 5.272 0l.249 -.227c.61 -.483 1.527 -.097 1.61 .676l.005 .113v9a1 1 0 0 1 -.3 .714a6 6 0 0 1 -8.213 .176l-.351 -.328a4 4 0 0 0 -5.136 -.114v6.552a1 1 0 0 1 -1.993 .117l-.007 -.117v-16z" />
-      </svg>
+    <button
+      className={classNames(
+        "relative",
+        pointsTaken === 0
+          ? writerId === myUserId
+            ? "text-neutral-300"
+            : "text-neutral-700"
+          : pointsTaken === max
+            ? "text-red-700"
+            : "text-amber-600",
+      )}
+      aria-label={t`Flag`}
+      aria-pressed={pointsTaken > 0}
+      onClick={() => makeMove("flag", { categoryIndex, writerId })}
+    >
+      {pointsTaken === 0 ? <FlagOutline /> : <FlagFilled />}
+      {max > 1 && pointsTaken > 0 && (
+        <span className="absolute -right-0.5 -bottom-1.5 text-xs font-medium">
+          {max - pointsTaken}
+        </span>
+      )}
     </button>
+  );
+}
+
+// Icons from https://tabler.io/icons
+function FlagOutline() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M5 14h14l-4.5 -4.5l4.5 -4.5h-14v16" />
+    </svg>
+  );
+}
+
+function FlagFilled() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+    >
+      <path d="M19 4c.852 0 1.297 .986 .783 1.623l-.076 .084l-3.792 3.793l3.792 3.793c.603 .602 .22 1.614 -.593 1.701l-.114 .006h-13v6a1 1 0 0 1 -.883 .993l-.117 .007a1 1 0 0 1 -.993 -.883l-.007 -.117v-16a1 1 0 0 1 .883 -.993l.117 -.007h14z" />
+    </svg>
   );
 }

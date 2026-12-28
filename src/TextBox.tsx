@@ -1,32 +1,39 @@
 import classNames from "classnames";
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 
 export default function TextBox({
   caption,
   text,
   readOnly,
   strikeThrough,
+  faded = false,
   onChange,
   captionAlwaysOnTop = false,
+  end,
+  children,
 }: {
   caption: string;
   text: string;
   readOnly: boolean;
   strikeThrough: boolean;
+  faded?: boolean;
   onChange?: (text: string) => void;
   captionAlwaysOnTop?: boolean;
+  // Shown at the end of the input.
+  end?: ReactNode;
+  children?: ReactNode;
 }) {
   const [focused, setFocused] = useState(false);
 
   const captionOnTop = focused || text || captionAlwaysOnTop;
 
   return (
-    <div className="relative">
+    <div className={classNames("relative", faded && "opacity-50")}>
       {captionOnTop && (
         <div
           className={classNames(
-            "absolute -top-2 left-2 bg-white text-xs text-neutral-700 px-0.5",
-            focused ? "text-primary" : "",
+            "absolute -top-2 left-2 bg-white text-xs px-0.5",
+            focused ? "text-primary" : "text-neutral-700",
           )}
         >
           <div>{caption}</div>
@@ -38,6 +45,7 @@ export default function TextBox({
         readOnly={readOnly}
         className={classNames(
           "px-3.5 w-full",
+          end !== undefined && "pr-12",
           "pb-1.5 pt-2",
           "border border-neutral-400 rounded-xs",
           "text-neutral-800 placeholder:text-neutral-700",
@@ -58,6 +66,10 @@ export default function TextBox({
         onFocus={() => !readOnly && setFocused(true)}
         onBlur={() => !readOnly && setFocused(false)}
       ></input>
+      {end !== undefined && (
+        <div className="absolute right-2 top-1/2 -translate-y-1/2">{end}</div>
+      )}
+      {children}
     </div>
   );
 }
