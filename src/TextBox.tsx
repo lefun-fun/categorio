@@ -7,6 +7,7 @@ export default function TextBox({
   readOnly,
   strikeThrough,
   faded = false,
+  emphasis = false,
   onChange,
   captionAlwaysOnTop = false,
   end,
@@ -17,6 +18,7 @@ export default function TextBox({
   readOnly: boolean;
   strikeThrough: boolean;
   faded?: boolean;
+  emphasis?: boolean;
   onChange?: (text: string) => void;
   captionAlwaysOnTop?: boolean;
   // Shown at the end of the input.
@@ -34,6 +36,7 @@ export default function TextBox({
           className={classNames(
             "absolute -top-2 left-2 bg-white text-xs px-0.5",
             focused ? "text-primary" : "text-neutral-700",
+            emphasis && "font-medium",
           )}
         >
           <div>{caption}</div>

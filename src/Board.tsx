@@ -163,6 +163,7 @@ function WriteContent() {
 
 function ReviewPlayer({ userId }: { userId: UserId }) {
   const username = useUsername(userId);
+  const myUserId = useMyUserId();
   const isPlayer = useIsPlayer();
   const categoryIndex = useSelector((state) => state.board.categoryIndex);
   const answer = useSelector(
@@ -201,6 +202,7 @@ function ReviewPlayer({ userId }: { userId: UserId }) {
           faded={max === 0}
           readOnly={true}
           captionAlwaysOnTop={true}
+          emphasis={userId === myUserId}
           end={
             max > 0 ? (
               <span
