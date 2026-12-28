@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
-"Language: en\n"
+"Language: fr\n"
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "PO-Revision-Date: \n"
@@ -16,12 +16,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: lefun
 msgid "lefun.name"
-msgstr "Roll"
+msgstr "Roule"
 
 #. js-lingui-explicit-id
 #: lefun
 msgid "lefun.tagline"
-msgstr "The template game"
+msgstr "Le jeu template"
 
 #. js-lingui-explicit-id
 #: lefun
@@ -36,20 +36,21 @@ msgstr ""
 #. js-lingui-explicit-id
 #: lefun
 msgid "lefun.description"
-msgstr "This game is merely a template game."
+msgstr "Ce jeu n'est qu'un template."
 
 #: src/Board.tsx
 msgid "Next Category"
-msgstr "Next Category"
+msgstr "Catégorie suivante"
 
 #: src/Board.tsx
 msgid "Review"
-msgstr "Review"
+msgstr "Revue"
 
+#. placeholder {0}: round + 1
 #: src/Board.tsx
 msgid "Round {0}"
-msgstr "Round {0}"
+msgstr "Ronde {0}"
 
 #: src/Board.tsx
 msgid "Write"
-msgstr "Write"
+msgstr "Écriture"

@@ -1,32 +1,34 @@
+.PHONY: all
+all: fix check test
+
 .PHONY: install
 install:
 	pnpm install
 
+.PHONY: dev
+dev:
+	pnpm vite --host
+
 .PHONY: build
 build:
-	cd game && pnpm build
-	cd ui && pnpm lingui:extract && pnpm lingui:compile
+	rm -rf dist
+	pnpm lingui compile
+	pnpm vite build
+	cp -r src/locales dist/
+	pnpm tsc --emitDeclarationOnly
+
+.PHONY: fix
+fix:
+	pnpm lingui extract
+	pnpm eslint --fix .
+	pnpm prettier --write .
+
+.PHONY: check
+check:
+	pnpm eslint .
+	pnpm prettier --check .
+	pnpm tsc --noEmit
 
 .PHONY: test
 test:
-	pnpm -r test
-
-.PHONY: format
-format:
-	pnpm prettier ui game --write
-	# cd game && pnpm eslint . --fix
-	# cd ui && pnpm eslint . --fix
-
-.PHONY: check-format
-check-format:
-	pnpm prettier ui game --check
-	# cd game && pnpm eslint . --quiet
-	# cd ui && pnpm eslint . --quiet
-
-.PHONY: watch
-watch:
-	pnpm -r --parallel watch
-
-.PHONY: dev
-dev:
-	cd ui && pnpm dev
+	pnpm vitest run --dir src

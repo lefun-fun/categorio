@@ -1,22 +1,17 @@
-import "./index.css";
-
-import { useIsPlayer, useUsername } from "@lefun/ui";
-
-import classNames from "classnames";
-import TextBox from "./TextBox";
-
+import { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
+import { Trans } from "@lingui/react/macro";
 import { ElementType, useState } from "react";
 
-import { isRepeatAnswer, Phase } from "categorio-game";
-
-import { MessageDescriptor } from "@lingui/core";
-import { Trans, msg } from "@lingui/macro";
-import { useLingui } from "@lingui/react";
-
-import { useFonts } from "./useFonts";
 import { UserId } from "@lefun/core";
+import { useIsPlayer, useUsername } from "@lefun/ui";
+
 import { Flag } from "./Flag";
+import { isRepeatAnswer, Phase } from "./game";
 import { useMakeMove, useSelector } from "./hooks";
+import TextBox from "./TextBox";
+import { useFonts } from "./useFonts";
 
 const phaseNames: Record<Phase, MessageDescriptor> = {
   write: msg`Write`,
@@ -48,7 +43,7 @@ function Header() {
       <div>
         <div
           className={`h-10 w-10 text-4xl font-medium
-        bg-white border border-black text-neutral-800 rounded shadow-md
+        bg-white border border-black text-neutral-800 rounded-sm shadow-md
         flex items-center justify-center`}
         >
           <div>{letter}</div>
@@ -70,8 +65,6 @@ function AnswerInput({ categoryIndex }: { categoryIndex: number }) {
   const [newAnswer, setNewAnswer] = useState(answer);
 
   const makeMove = useMakeMove();
-
-  const [focused, setFocused] = useState(false);
 
   const isPlayer = useIsPlayer();
 
@@ -153,18 +146,16 @@ function ReviewPlayer({ userId }: { userId: UserId }) {
   );
 }
 
-function Board() {
+export function Board() {
   useFonts();
   const phase = useSelector((state) => state.board.phase);
   const Content = phaseToComponent[phase];
   return (
     <div className="flex flex-col items-center justify-center w-full h-full overflow-hidden">
-      <div className="w-full max-w-96 h-full max-h-vmd bg-neutral-50 flex flex-col rounded">
+      <div className="w-full max-w-96 h-full max-h-vmd bg-neutral-50 flex flex-col rounded-sm">
         <Header />
         <Content />
       </div>
     </div>
   );
 }
-
-export default Board;

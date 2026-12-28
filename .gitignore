@@ -1,3 +1,4 @@
-/ui/src/locales/*/messages.mjs
 node_modules
 dist
+src/locales/*/messages.mjs
+.claude/worktrees

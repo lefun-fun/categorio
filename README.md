@@ -4,35 +4,19 @@ Categorio game at lefun.fun.
 
 Still a work in progress!
 
-
 ## Prerequisites
 
-* [Node 20+][node]
-* [pnpm 9+][pnpm]
+- [Node 24+][node]
+- [pnpm 11+][pnpm]
 
+## Commands
 
-## Quick commands
-
-### Install the dependencies
-
-    make install
-
-### Start de dev server
-
-    make dev
-
-### Build the packages
-
-    make build
-
-### Format the code base
-
-    make format
-
-### Run the tests
-
-    make test
-
+    make install  # install the dependencies
+    make dev      # start the dev server
+    make fix      # extract translations, fix lint and formatting
+    make check    # lint, formatting and types; read-only, run in CI
+    make test     # run the tests
+    make build    # build the package in `dist`
 
 [node]: https://nodejs.org
 [pnpm]: https://pnpm.io

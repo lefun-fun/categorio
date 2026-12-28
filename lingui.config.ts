@@ -1,11 +1,14 @@
 import type { LinguiConfig } from "@lingui/conf";
+import { formatter } from "@lingui/format-po";
 
 import { lefunExtractor } from "@lefun/ui/lefunExtractor";
-import { game } from "categorio-game";
+
+import { game } from "./src/game";
 
 const config: LinguiConfig = {
   locales: ["en", "fr"],
   sourceLocale: "en",
+  // Compile to `messages.mjs`, like our other games.
   compileNamespace: "es",
   catalogs: [
     {
@@ -13,11 +16,8 @@ const config: LinguiConfig = {
       include: ["src"],
     },
   ],
-  format: "po",
+  format: formatter({ lineNumbers: false }),
   extractors: [lefunExtractor(game)],
-  formatOptions: {
-    lineNumbers: false,
-  },
 };
 
 export default config;

@@ -1,9 +1,65 @@
 {
-  "name": "categorio-root",
+  "name": "categorio",
   "version": "1.0.0",
-  "devDependencies": {
-    "prettier": "^3.3.2"
+  "description": "Categorio game at https://lefun.fun",
+  "author": "Simon Lemieux",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./game": {
+      "types": "./dist/types/game.d.ts",
+      "import": "./dist/game.js"
+    },
+    "./ui": {
+      "types": "./dist/types/ui.d.ts",
+      "import": "./dist/ui.js"
+    },
+    "./index.css": "./dist/index.css"
   },
-  "private": true,
-  "packageManager": "pnpm@9.4.0"
+  "sideEffects": [
+    "*.css"
+  ],
+  "dependencies": {
+    "classnames": "^2.5.1"
+  },
+  "peerDependencies": {
+    "@lefun/core": "3.0.0-alpha.4",
+    "@lefun/game": "3.0.0-alpha.4",
+    "@lefun/ui": "3.0.0-alpha.4",
+    "@lingui/react": "^6.13.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@lefun/core": "3.0.0-alpha.4",
+    "@lefun/dev-server": "3.0.0-alpha.4",
+    "@lefun/game": "3.0.0-alpha.4",
+    "@lefun/ui": "3.0.0-alpha.4",
+    "@lingui/cli": "^6.13.0",
+    "@lingui/conf": "^6.13.0",
+    "@lingui/core": "^6.13.0",
+    "@lingui/format-po": "^6.13.0",
+    "@lingui/react": "^6.13.0",
+    "@lingui/vite-plugin": "^6.13.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-simple-import-sort": "^14.0.0",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@11.28.6"
 }

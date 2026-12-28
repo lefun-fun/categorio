@@ -1,5 +1,5 @@
-import { useState } from "react";
 import classNames from "classnames";
+import { useState } from "react";
 
 export default function TextBox({
   caption,
@@ -39,12 +39,12 @@ export default function TextBox({
         className={classNames(
           "px-3.5 w-full",
           "pb-1.5 pt-2",
-          "border border-neutral-400 rounded-sm",
+          "border border-neutral-400 rounded-xs",
           "text-neutral-800 placeholder:text-neutral-700",
           "font-medium placeholder:font-light",
           "text-lg placeholder:text-base",
           readOnly
-            ? "focus:caret-none focus: outline-none"
+            ? "focus:caret-transparent focus:outline-hidden"
             : "focus:caret-primary focus:outline-primary",
           strikeThrough ? "line-through" : "",
         )}

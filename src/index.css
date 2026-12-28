@@ -1,6 +1,13 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* Max height before we start capping on desktop, optimised to fit our 10 categories. */
+@custom-variant vmd (@media (min-height: 740px));
+
+@theme {
+  --text-xxs: 0.675rem;
+  --color-primary: #e00094;
+  --spacing-vmd: 740px;
+}
 
 html {
   font-family: Inter, sans-serif;

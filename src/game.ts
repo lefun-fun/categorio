@@ -1,5 +1,5 @@
 import { UserId } from "@lefun/core";
-import { Game, PlayerMove, GameState } from "@lefun/game";
+import { Game, GameState, PlayerMove } from "@lefun/game";
 
 // Hard-code some categories for now.
 const CATEGORIES = [
@@ -55,6 +55,14 @@ type VotePayload = {
   writerId: UserId;
 };
 
+export type PMT = {
+  write: WritePayload;
+  vote: VotePayload;
+  nextCategory: null;
+};
+
+type PM<K extends keyof PMT> = PlayerMove<GS, PMT[K], PMT>;
+
 const normalize = (answer: string) => answer.trim().toLowerCase();
 
 // Whether `userId` already gave the same answer for a previous category.
@@ -76,7 +84,7 @@ export function isRepeatAnswer({
     .some((a) => normalize(a[userId]) === answer);
 }
 
-const write: PlayerMove<GS, WritePayload> = {
+const write: PM<"write"> = {
   canDo({ board }) {
     return board.phase === "write";
   },
@@ -119,9 +127,9 @@ const write: PlayerMove<GS, WritePayload> = {
   },
 };
 
-const vote: PlayerMove<GS, VotePayload> = {
-  canDo({ board, userId }) {
-    return board.phase === "review" && board.userIds.includes(userId);
+const vote: PM<"vote"> = {
+  canDo({ board }) {
+    return board.phase === "review";
   },
   executeNow({ board, userId, payload }) {
     const { categoryIndex, writerId } = payload;
@@ -132,7 +140,7 @@ const vote: PlayerMove<GS, VotePayload> = {
   },
 };
 
-const nextCategory: PlayerMove<GS> = {
+const nextCategory: PM<"nextCategory"> = {
   canDo({ board }) {
     // TODO Go to the next round after the last category.
     return (
@@ -163,7 +171,7 @@ const game = {
 
     for (const userId of players) {
       playerboards[userId] = {
-        answers: Array(NUM_CATEGORIES).fill(""),
+        answers: Array<string>(NUM_CATEGORIES).fill(""),
       };
     }
 
@@ -172,7 +180,7 @@ const game = {
   playerMoves: { write, vote, nextCategory },
   minPlayers: 1,
   maxPlayers: 10,
-} satisfies Game<GS>;
+} satisfies Game<GS, PMT>;
 
 export type G = typeof game;
 
