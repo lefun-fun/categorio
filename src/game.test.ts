@@ -157,10 +157,12 @@ test("review timer", () => {
   expect(match.board.categoryIndex).toBe(1);
   expect(match.board.isReady).toEqual({ [p0]: false, [p1]: false });
 
-  // Up to the leaderboard.
+  // Without an answer that can score, a category ends quickly, without anyone
+  // being ready.
   for (let i = 1; i < match.board.categories.length; i++) {
-    match.makeMove(p0, "ready", { categoryIndex: i, isReady: true });
-    match.fastForward(duration);
+    match.fastForward(match.board.quickReviewDuration - 1);
+    expect(match.board.categoryIndex).toBe(i);
+    match.fastForward(1);
   }
   expect(match.board.phase).toBe("leaderboard");
   expect(match.board.points).toEqual([{ [p0]: 0, [p1]: 0 }]);
