@@ -17,6 +17,7 @@ const NUM_CATEGORIES = 3;
 const LEADERBOARD_DURATION = 10 * 1000;
 const REVIEW_IDLE_DURATION = 5 * 1000;
 const REVIEW_COUNTDOWN_DURATION = 20 * 1000;
+const QUICK_REVIEW_DURATION = 5 * 1000;
 const NUM_ROUNDS = 3;
 
 // The letters a round can use, without the ones that start too few words.
@@ -62,6 +63,8 @@ export type B = {
   // `reviewCountdownDuration`.
   reviewIdleDuration: number;
   reviewCountdownDuration: number;
+  // The review of a category where no answer can score.
+  quickReviewDuration: number;
 
   userIds: UserId[];
   // For each category, the answer of each player for the current round.
@@ -332,8 +335,12 @@ const initMove: BM = {
 const reviewDuration = (board: B): number =>
   board.reviewIdleDuration + board.reviewCountdownDuration;
 
-const startReviewTimer = (board: B, ts: number, _: SideEffects): void => {
-  const duration = reviewDuration(board);
+const startReviewTimer = (
+  board: B,
+  ts: number,
+  _: SideEffects,
+  duration: number,
+): void => {
   board.phaseEndsAt = ts + duration;
   const { round, categoryIndex } = board;
   _.delayMove("reviewTimeUp", { round, categoryIndex }, duration);
@@ -345,11 +352,20 @@ const restartReviewTimer = (board: B, ts: number): void => {
   }
 };
 
+// Wait for a first player to be ready, unless there is nothing to vote on.
+function startCategoryReview(board: B, ts: number, _: SideEffects): void {
+  const { userIds, categoryIndex } = board;
+  if (userIds.some((userId) => canScore({ board, userId, categoryIndex }))) {
+    board.phaseEndsAt = null;
+  } else {
+    startReviewTimer(board, ts, _, board.quickReviewDuration);
+  }
+}
+
 const endWrite: BM = {
-  execute({ board, playerboards }) {
+  execute({ board, playerboards, ts, _ }) {
     board.phase = "review";
     board.categoryIndex = 0;
-    board.phaseEndsAt = null;
 
     const { userIds, categories } = board;
 
@@ -365,6 +381,8 @@ const endWrite: BM = {
     board.flags = categories.map(() =>
       Object.fromEntries(userIds.map((userId) => [userId, {}])),
     );
+
+    startCategoryReview(board, ts, _);
   },
 };
 
@@ -438,7 +456,7 @@ function nextCategory(board: B, ts: number, _: SideEffects): void {
   board.isReady = notReady(board.userIds);
   if (board.categoryIndex < board.categories.length - 1) {
     board.categoryIndex++;
-    board.phaseEndsAt = null;
+    startCategoryReview(board, ts, _);
   } else {
     endReview(board, ts, _);
   }
@@ -457,7 +475,7 @@ const ready: PM<"ready"> = {
       nextCategory(board, ts, _);
     } else if (payload.isReady && board.phaseEndsAt === null) {
       // The first player to be ready starts the timer.
-      startReviewTimer(board, ts, _);
+      startReviewTimer(board, ts, _, reviewDuration(board));
     }
   },
 };
@@ -571,6 +589,7 @@ const game = {
       leaderboardDuration: LEADERBOARD_DURATION,
       reviewIdleDuration: REVIEW_IDLE_DURATION,
       reviewCountdownDuration: REVIEW_COUNTDOWN_DURATION,
+      quickReviewDuration: QUICK_REVIEW_DURATION,
       round: 0,
       categoryIndex: 0,
       userIds: players,
