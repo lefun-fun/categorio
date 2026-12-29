@@ -57,8 +57,9 @@ export type B = {
   // In milliseconds.
   writeDuration: number;
   leaderboardDuration: number;
-  // A category's review ends after `reviewIdleDuration` without a flag change, then a
-  // visible countdown of `reviewCountdownDuration`.
+  // Once a first player is ready, a category's review ends after
+  // `reviewIdleDuration` without a flag change, then a visible countdown of
+  // `reviewCountdownDuration`.
   reviewIdleDuration: number;
   reviewCountdownDuration: number;
 
@@ -331,21 +332,24 @@ const initMove: BM = {
 const reviewDuration = (board: B): number =>
   board.reviewIdleDuration + board.reviewCountdownDuration;
 
-const restartReviewTimer = (board: B, ts: number): void => {
-  board.phaseEndsAt = ts + reviewDuration(board);
+const startReviewTimer = (board: B, ts: number, _: SideEffects): void => {
+  const duration = reviewDuration(board);
+  board.phaseEndsAt = ts + duration;
+  const { round, categoryIndex } = board;
+  _.delayMove("reviewTimeUp", { round, categoryIndex }, duration);
 };
 
-const startReviewTimer = (board: B, ts: number, _: SideEffects): void => {
-  restartReviewTimer(board, ts);
-  const { round, categoryIndex } = board;
-  _.delayMove("reviewTimeUp", { round, categoryIndex }, reviewDuration(board));
+const restartReviewTimer = (board: B, ts: number): void => {
+  if (board.phaseEndsAt !== null) {
+    board.phaseEndsAt = ts + reviewDuration(board);
+  }
 };
 
 const endWrite: BM = {
-  execute({ board, playerboards, ts, _ }) {
+  execute({ board, playerboards }) {
     board.phase = "review";
     board.categoryIndex = 0;
-    startReviewTimer(board, ts, _);
+    board.phaseEndsAt = null;
 
     const { userIds, categories } = board;
 
@@ -434,7 +438,7 @@ function nextCategory(board: B, ts: number, _: SideEffects): void {
   board.isReady = notReady(board.userIds);
   if (board.categoryIndex < board.categories.length - 1) {
     board.categoryIndex++;
-    startReviewTimer(board, ts, _);
+    board.phaseEndsAt = null;
   } else {
     endReview(board, ts, _);
   }
@@ -451,6 +455,9 @@ const ready: PM<"ready"> = {
 
     if (everyoneIsReady(board)) {
       nextCategory(board, ts, _);
+    } else if (payload.isReady && board.phaseEndsAt === null) {
+      // The first player to be ready starts the timer.
+      startReviewTimer(board, ts, _);
     }
   },
 };

@@ -134,12 +134,19 @@ test("review timer", () => {
   match.makeMove(p0, "write", { categoryIndex: 0, answer: "Anything" });
   match.fastForward(match.board.writeDuration);
 
-  // A category ends when no one changes a flag for a while.
+  // The timer starts when a first player is ready, not with a flag change.
+  match.makeMove(p1, "flag", { categoryIndex: 0, writerId: p0 });
+  match.makeMove(p1, "flag", { categoryIndex: 0, writerId: p0 });
+  match.fastForward(10 * duration);
+  expect(match.board.categoryIndex).toBe(0);
+  expect(match.board.phaseEndsAt).toBe(null);
+  match.makeMove(p1, "ready", { categoryIndex: 0, isReady: true });
+
+  // Then a category ends when no one changes a flag for a while.
   match.fastForward(duration - 1);
   match.makeMove(p1, "flag", { categoryIndex: 0, writerId: p0 });
   match.makeMove(p1, "flag", { categoryIndex: 0, writerId: p0 });
   match.makeMove(p1, "flag", { categoryIndex: 0, writerId: p0 });
-  match.makeMove(p1, "ready", { categoryIndex: 0, isReady: true });
   // Without scheduling a move for each flag change.
   expect(
     match.delayedMoves.filter(({ name }) => name === "reviewTimeUp"),
@@ -152,6 +159,7 @@ test("review timer", () => {
 
   // Up to the leaderboard.
   for (let i = 1; i < match.board.categories.length; i++) {
+    match.makeMove(p0, "ready", { categoryIndex: i, isReady: true });
     match.fastForward(duration);
   }
   expect(match.board.phase).toBe("leaderboard");
