@@ -15,8 +15,7 @@ const WRITE_DURATION = 15 * 1000;
 const NUM_CATEGORIES = 3;
 // const NUM_CATEGORIES = 10;
 const LEADERBOARD_DURATION = 10 * 1000;
-const REVIEW_IDLE_DURATION = 5 * 1000;
-const REVIEW_COUNTDOWN_DURATION = 20 * 1000;
+const REVIEW_DURATION = 20 * 1000;
 const QUICK_REVIEW_DURATION = 5 * 1000;
 const NUM_ROUNDS = 3;
 
@@ -58,11 +57,9 @@ export type B = {
   // In milliseconds.
   writeDuration: number;
   leaderboardDuration: number;
-  // Once a first player is ready, a category's review ends after
-  // `reviewIdleDuration` without a flag change, then a visible countdown of
-  // `reviewCountdownDuration`.
-  reviewIdleDuration: number;
-  reviewCountdownDuration: number;
+  // Once a first player is ready, a category's review ends after `reviewDuration`
+  // without a flag change.
+  reviewDuration: number;
   // The review of a category where no answer can score.
   quickReviewDuration: number;
 
@@ -332,9 +329,6 @@ const initMove: BM = {
   },
 };
 
-const reviewDuration = (board: B): number =>
-  board.reviewIdleDuration + board.reviewCountdownDuration;
-
 const startReviewTimer = (
   board: B,
   ts: number,
@@ -348,7 +342,7 @@ const startReviewTimer = (
 
 const restartReviewTimer = (board: B, ts: number): void => {
   if (board.phaseEndsAt !== null) {
-    board.phaseEndsAt = ts + reviewDuration(board);
+    board.phaseEndsAt = ts + board.reviewDuration;
   }
 };
 
@@ -475,7 +469,7 @@ const ready: PM<"ready"> = {
       nextCategory(board, ts, _);
     } else if (payload.isReady && board.phaseEndsAt === null) {
       // The first player to be ready starts the timer.
-      startReviewTimer(board, ts, _, reviewDuration(board));
+      startReviewTimer(board, ts, _, board.reviewDuration);
     }
   },
 };
@@ -587,8 +581,7 @@ const game = {
       numRounds: NUM_ROUNDS,
       writeDuration: WRITE_DURATION,
       leaderboardDuration: LEADERBOARD_DURATION,
-      reviewIdleDuration: REVIEW_IDLE_DURATION,
-      reviewCountdownDuration: REVIEW_COUNTDOWN_DURATION,
+      reviewDuration: REVIEW_DURATION,
       quickReviewDuration: QUICK_REVIEW_DURATION,
       round: 0,
       categoryIndex: 0,
