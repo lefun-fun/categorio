@@ -128,8 +128,7 @@ test("flagging a 2-point answer gives it 0, then 1, then removes the flag", () =
 test("review timer", () => {
   const match = new MatchTester<GS, G>({ game, numPlayers: 2 });
   const [p0, p1] = match.board.userIds;
-  const duration =
-    match.board.reviewIdleDuration + match.board.reviewCountdownDuration;
+  const duration = match.board.reviewDuration;
 
   match.makeMove(p0, "write", { categoryIndex: 0, answer: "Anything" });
   match.fastForward(match.board.writeDuration);
