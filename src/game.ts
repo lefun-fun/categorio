@@ -8,6 +8,8 @@ import {
   PlayerMove,
 } from "@lefun/game";
 
+import { CATEGORIES } from "./categories";
+
 // Shorter matches, for quick testing.
 // TODO Switch to the production values before going live.
 const WRITE_DURATION = 15 * 1000;
@@ -28,23 +30,6 @@ export const LETTERS: Record<Language, string[]> = {
   en_US: [..."ABCDEFGHIJKLMNOPRSTW"],
   fr_CA: [..."ABCDEFGHIJLMNOPQRSTUV"],
 };
-
-// Hard-code some categories for now.
-const CATEGORIES = [
-  "Something You Can Drink",
-  "Place With Lots of People",
-  "Horror Movies",
-  "Animal",
-  "Small Fruit",
-  "Thing That Is Frozen",
-  "Flower",
-  "Color",
-  "Something you write with",
-  "In a House",
-  // Should we use 10 or 12?
-  // "Something Blue",
-  // "Pop Artist",
-];
 
 export type Phase = "write" | "review" | "leaderboard";
 
@@ -577,7 +562,7 @@ const game = {
     const letters = random.shuffled(LETTERS[language]).slice(0, NUM_ROUNDS);
 
     const board: B = {
-      categories: CATEGORIES.slice(0, NUM_CATEGORIES),
+      categories: random.sample(CATEGORIES[language], { size: NUM_CATEGORIES }),
       numRounds: NUM_ROUNDS,
       writeDuration: WRITE_DURATION,
       leaderboardDuration: LEADERBOARD_DURATION,
