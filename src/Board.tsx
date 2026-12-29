@@ -13,6 +13,7 @@ import {
   canScore,
   flagProgress,
   isAlreadyScored,
+  maxPoints,
   Phase,
   points,
   totalPoints,
@@ -345,6 +346,14 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
   const alreadyScored = useSelector((state) =>
     isAlreadyScored({ board: state.board, userId, categoryIndex }),
   );
+  const max = useSelector((state) =>
+    maxPoints({
+      answers: state.board.answers,
+      letter: state.board.letter,
+      userId,
+      categoryIndex,
+    }),
+  );
   const numPoints = useSelector((state) =>
     alreadyScored ? 0 : points({ board: state.board, userId, categoryIndex }),
   );
@@ -372,9 +381,13 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
           end={
             answerCanScore ? (
               <span
-                className={classNames(
-                  numPoints === 0 ? "text-red-700" : "text-neutral-700",
-                )}
+                className={
+                  numPoints === 0
+                    ? "text-red-700"
+                    : numPoints < max
+                      ? "text-amber-700"
+                      : "text-neutral-700"
+                }
               >
                 <Trans>
                   {numPoints}
