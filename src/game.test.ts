@@ -107,6 +107,24 @@ const reviewEverything = (match: MatchTester<GS, G>): void => {
   });
 };
 
+test("flagging a 2-point answer gives it 0, then 1, then removes the flag", () => {
+  const match = new MatchTester<GS, G>({ game, numPlayers: 2 });
+  const [p0, p1] = match.board.userIds;
+  const { letter } = match.board;
+  match.makeMove(p0, "write", {
+    categoryIndex: 0,
+    answer: `${letter}a ${letter}b`,
+  });
+  match.fastForward(match.board.writeDuration);
+
+  const flags = [];
+  for (let i = 0; i < 3; i++) {
+    match.makeMove(p1, "flag", { categoryIndex: 0, writerId: p0 });
+    flags.push(match.board.flags[0][p0][p1]);
+  }
+  expect(flags).toEqual([0, 1, undefined]);
+});
+
 test("review timer", () => {
   const match = new MatchTester<GS, G>({ game, numPlayers: 2 });
   const [p0, p1] = match.board.userIds;

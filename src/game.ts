@@ -364,7 +364,9 @@ const endWrite: BM = {
   },
 };
 
-// Give one point less to an answer, and after 0, remove the flag.
+// The first click gives an answer 0 points, each next one a point more, and back to
+// its most points removes the flag. 0 first because most flags mean that an answer
+// doesn't count.
 const flag: PM<"flag"> = {
   canDo({ board, payload }) {
     const { categoryIndex, writerId } = payload;
@@ -379,11 +381,11 @@ const flag: PM<"flag"> = {
     const { categoryIndex, writerId } = payload;
     const max = answerMaxPoints({ board, userId: writerId, categoryIndex });
     const flags = board.flags[categoryIndex][writerId];
-    const pointsGiven = flags[userId] ?? max;
-    if (pointsGiven === 0) {
+    const newPointsGiven = flags[userId] === undefined ? 0 : flags[userId] + 1;
+    if (newPointsGiven === max) {
       delete flags[userId];
     } else {
-      flags[userId] = pointsGiven - 1;
+      flags[userId] = newPointsGiven;
     }
     restartReviewTimer(board, ts);
   },
