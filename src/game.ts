@@ -10,11 +10,11 @@ import {
 
 // Shorter matches, for quick testing.
 // TODO Switch to the production values before going live.
-export const WRITE_DURATION = 15 * 1000;
-// export const WRITE_DURATION = 3 * 60 * 1000;
+const WRITE_DURATION = 15 * 1000;
+// const WRITE_DURATION = 3 * 60 * 1000;
 const NUM_CATEGORIES = 3;
 // const NUM_CATEGORIES = 10;
-export const LEADERBOARD_DURATION = 10 * 1000;
+const LEADERBOARD_DURATION = 10 * 1000;
 const NUM_ROUNDS = 3;
 
 // The letters a round can use, without the ones that start too few words.
@@ -47,8 +47,15 @@ const CATEGORIES = [
 export type Phase = "write" | "review" | "leaderboard";
 
 export type B = {
+  // How the match is set up. In the board rather than read from the constants, so
+  // that changing these doesn't break the matches in progress.
   // The categories, common to every round.
   categories: string[];
+  numRounds: number;
+  // In milliseconds.
+  writeDuration: number;
+  leaderboardDuration: number;
+
   userIds: UserId[];
   // For each category, the answer of each player for the current round.
   answers: Record<UserId, string>[];
@@ -56,9 +63,6 @@ export type B = {
   // The first `UserId` is the writer of the answer, the second is the flagger.
   flags: Record<UserId, Record<UserId, number>>[];
   round: number;
-  // In the board, so that changing `NUM_ROUNDS` doesn't break the matches in
-  // progress.
-  numRounds: number;
   phase: Phase;
   // The category being reviewed in the "review" phase.
   categoryIndex: number;
@@ -297,8 +301,8 @@ const emptyAnswers = (numCategories: number) =>
   Array<string>(numCategories).fill("");
 
 const startWriteTimer = (board: B, ts: number, _: SideEffects) => {
-  board.phaseEndsAt = ts + WRITE_DURATION;
-  _.delayMove("endWrite", WRITE_DURATION);
+  board.phaseEndsAt = ts + board.writeDuration;
+  _.delayMove("endWrite", board.writeDuration);
 };
 
 const initMove: BM = {
@@ -383,8 +387,12 @@ function endReview(board: B, ts: number, _: SideEffects) {
     return;
   }
 
-  board.phaseEndsAt = ts + LEADERBOARD_DURATION;
-  _.delayMove("startRound", { round: board.round + 1 }, LEADERBOARD_DURATION);
+  board.phaseEndsAt = ts + board.leaderboardDuration;
+  _.delayMove(
+    "startRound",
+    { round: board.round + 1 },
+    board.leaderboardDuration,
+  );
 }
 
 const ready: PM<"ready"> = {
@@ -494,8 +502,10 @@ const game = {
 
     const board: B = {
       categories: CATEGORIES.slice(0, NUM_CATEGORIES),
-      round: 0,
       numRounds: NUM_ROUNDS,
+      writeDuration: WRITE_DURATION,
+      leaderboardDuration: LEADERBOARD_DURATION,
+      round: 0,
       categoryIndex: 0,
       userIds: players,
       answers: [],

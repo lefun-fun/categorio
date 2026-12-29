@@ -12,12 +12,10 @@ import {
   isAlreadyScored,
   isDuplicateAnswer,
   LANGUAGES,
-  LEADERBOARD_DURATION,
   LETTERS,
   maxPoints,
   points,
   roundPoints,
-  WRITE_DURATION,
 } from "./game";
 
 const fillAnswers = (
@@ -41,7 +39,7 @@ test("write, review and flag", () => {
   fillAnswers(match, p0, Array<string>(numCategories).fill("Ant"));
   expect(match.board.phase).toBe("write");
 
-  match.fastForward(WRITE_DURATION - 1);
+  match.fastForward(match.board.writeDuration - 1);
   expect(match.board.phase).toBe("write");
   match.fastForward(1);
   expect(match.board.phase).toBe("review");
@@ -117,13 +115,13 @@ test("rounds", () => {
 
   // Round 1: p0 scores 1 point.
   match.makeMove(p0, "write", { categoryIndex: 0, answer: "Anything" });
-  match.fastForward(WRITE_DURATION);
+  match.fastForward(match.board.writeDuration);
   reviewEverything(match);
   expect(match.board.phase).toBe("leaderboard");
   expect(match.board.points).toEqual([{ [p0]: 1, [p1]: 0 }]);
 
   // The next round starts when the timer runs out.
-  match.fastForward(LEADERBOARD_DURATION - 1);
+  match.fastForward(match.board.leaderboardDuration - 1);
   expect(match.board.phase).toBe("leaderboard");
   match.fastForward(1);
   expect(match.board.phase).toBe("write");
@@ -133,7 +131,7 @@ test("rounds", () => {
 
   // Round 2: p1 scores 1 point.
   match.makeMove(p1, "write", { categoryIndex: 0, answer: "Anything" });
-  match.fastForward(WRITE_DURATION);
+  match.fastForward(match.board.writeDuration);
   reviewEverything(match);
 
   // Or when everyone is ready.
@@ -145,13 +143,13 @@ test("rounds", () => {
   expect(match.board.letter).toBe(letters[2]);
 
   // The timer of the previous leaderboard does not start another round.
-  match.fastForward(LEADERBOARD_DURATION);
+  match.fastForward(match.board.leaderboardDuration);
   expect(match.board.phase).toBe("write");
   expect(match.board.round).toBe(2);
 
   // The last round ends the match.
   match.makeMove(p1, "write", { categoryIndex: 0, answer: "Anything" });
-  match.fastForward(WRITE_DURATION);
+  match.fastForward(match.board.writeDuration);
   expect(match.matchHasEnded).toBe(false);
   reviewEverything(match);
   expect(match.board.phase).toBe("leaderboard");
