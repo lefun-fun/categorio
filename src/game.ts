@@ -133,30 +133,13 @@ type PM<K extends keyof PMT> = PlayerMove<GS, PMT[K], PMT, BMT, PS>;
 type BM<P = null> = BoardMove<GS, P, PMT, BMT, PS>;
 type SideEffects = MoveSideEffects<PMT, BMT, PS>;
 
+const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
+
 const normalize = (answer: string) =>
   answer.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 
-// Whether `userId` already gave the same answer for a previous category.
-export function isRepeatAnswer({
-  answers,
-  userId,
-  categoryIndex,
-}: {
-  answers: B["answers"];
-  userId: UserId;
-  categoryIndex: number;
-}): boolean {
-  const answer = normalize(answers[categoryIndex][userId]);
-  if (!answer) {
-    return false;
-  }
-  return answers
-    .slice(0, categoryIndex)
-    .some((a) => normalize(a[userId]) === answer);
-}
-
 // The points an answer is worth before flags: 2 for two words or more that all start
-// with the letter, 0 for a repeat or a duplicate.
+// with the letter, 0 for a duplicate.
 export function maxPoints({
   answers,
   letter,
@@ -169,18 +152,14 @@ export function maxPoints({
   categoryIndex: number;
 }): number {
   const words = normalize(answers[categoryIndex][userId]).split(/\s+/);
-  if (
-    !words[0] ||
-    isRepeatAnswer({ answers, userId, categoryIndex }) ||
-    isDuplicateAnswer({ answers, userId, categoryIndex })
-  ) {
+  if (!words[0] || isDuplicateAnswer({ answers, userId, categoryIndex })) {
     return 0;
   }
   const l = normalize(letter);
   return words.length >= 2 && words.every((w) => w.startsWith(l)) ? 2 : 1;
 }
 
-type AnswerArgs = {
+export type AnswerArgs = {
   board: Pick<B, "answers" | "letter" | "flags" | "userIds">;
   userId: UserId;
   categoryIndex: number;
@@ -219,6 +198,47 @@ export function points(args: AnswerArgs): number {
       ? 0
       : takenByOthers[numFlagsToLosePoint(takenByOthers.length) - 1];
   return answerMaxPoints(args) - Math.max(takenByWriter, takenByMajority);
+}
+
+// The most the same answer from the same player scored in a previous category.
+function earlierPoints(args: AnswerArgs): number {
+  const { board, userId, categoryIndex } = args;
+  const answer = normalize(board.answers[categoryIndex][userId]);
+  return Math.max(
+    0,
+    ...board.answers
+      .slice(0, categoryIndex)
+      .map((answersByUser, i) =>
+        normalize(answersByUser[userId]) === answer
+          ? points({ board, userId, categoryIndex: i })
+          : 0,
+      ),
+  );
+}
+
+// A player scores only once with a given answer, where it scores the most. During
+// the review, we only know how much the previous categories scored.
+
+// Whether flags can still change what an answer scores.
+export const canScore = (args: AnswerArgs) =>
+  answerMaxPoints(args) > earlierPoints(args);
+
+export function isAlreadyScored(args: AnswerArgs): boolean {
+  const numPoints = points(args);
+  return numPoints > 0 && earlierPoints(args) >= numPoints;
+}
+
+export function roundPoints(
+  board: AnswerArgs["board"],
+  userId: UserId,
+): number {
+  const best = new Map<string, number>();
+  board.answers.forEach((answersByUser, categoryIndex) => {
+    const answer = normalize(answersByUser[userId]);
+    const numPoints = points({ board, userId, categoryIndex });
+    best.set(answer, Math.max(best.get(answer) ?? 0, numPoints));
+  });
+  return sum([...best.values()]);
 }
 
 // The flags giving an answer 0 points, and 1 point, as fractions of the flags needed
@@ -316,7 +336,7 @@ const flag: PM<"flag"> = {
       board.phase === "review" &&
       categoryIndex === board.categoryIndex &&
       board.userIds.includes(writerId) &&
-      answerMaxPoints({ board, userId: writerId, categoryIndex }) > 0
+      canScore({ board, userId: writerId, categoryIndex })
     );
   },
   executeNow({ board, userId, payload }) {
@@ -333,26 +353,17 @@ const notReady = (userIds: UserId[]) =>
 const everyoneIsReady = (board: B) =>
   board.userIds.every((userId) => board.isReady[userId]);
 
-const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
-
 export const totalPoints = (points: B["points"], userId: UserId) =>
   sum(points.map((pointsByUser) => pointsByUser[userId] ?? 0));
 
 // Add up the points of the round and show the leaderboard. The match ends after the
 // last round.
 function endReview(board: B, ts: number, _: SideEffects) {
-  const { userIds, categories } = board;
+  const { userIds } = board;
 
   board.points.push(
     Object.fromEntries(
-      userIds.map((userId) => [
-        userId,
-        sum(
-          categories.map((_category, categoryIndex) =>
-            points({ board, userId, categoryIndex }),
-          ),
-        ),
-      ]),
+      userIds.map((userId) => [userId, roundPoints(board, userId)]),
     ),
   );
   board.phase = "leaderboard";

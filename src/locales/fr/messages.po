@@ -72,6 +72,10 @@ msgstr "Français"
 msgid "{numPoints}<0>pts</0>"
 msgstr "{numPoints}<0>pts</0>"
 
+#: src/Board.tsx
+msgid "already scored"
+msgstr "déjà compté"
+
 #: src/Flag.tsx
 msgid "Flag"
 msgstr "Signaler"

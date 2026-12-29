@@ -9,7 +9,14 @@ import { UserId } from "@lefun/core";
 import { useIsPlayer, useMyUserId, useUsername } from "@lefun/ui";
 
 import { Flag } from "./Flag";
-import { flagProgress, maxPoints, Phase, points, totalPoints } from "./game";
+import {
+  canScore,
+  flagProgress,
+  isAlreadyScored,
+  Phase,
+  points,
+  totalPoints,
+} from "./game";
 import { useMakeMove, useSecondsLeft, useSelector } from "./hooks";
 import TextBox from "./TextBox";
 import { useFonts } from "./useFonts";
@@ -285,16 +292,14 @@ function ReviewPlayer({ userId }: { userId: UserId }) {
   const answer = useSelector(
     (state) => state.board.answers[categoryIndex][userId],
   );
-  const max = useSelector((state) =>
-    maxPoints({
-      answers: state.board.answers,
-      letter: state.board.letter,
-      userId,
-      categoryIndex,
-    }),
+  const answerCanScore = useSelector((state) =>
+    canScore({ board: state.board, userId, categoryIndex }),
+  );
+  const alreadyScored = useSelector((state) =>
+    isAlreadyScored({ board: state.board, userId, categoryIndex }),
   );
   const numPoints = useSelector((state) =>
-    points({ board: state.board, userId, categoryIndex }),
+    alreadyScored ? 0 : points({ board: state.board, userId, categoryIndex }),
   );
   const progressZero = useSelector(
     (state) => flagProgress({ board: state.board, userId, categoryIndex }).zero,
@@ -303,7 +308,7 @@ function ReviewPlayer({ userId }: { userId: UserId }) {
     (state) => flagProgress({ board: state.board, userId, categoryIndex }).one,
   );
 
-  const canFlag = isPlayer && max > 0;
+  const canFlag = isPlayer && answerCanScore;
 
   return (
     <div className="flex items-center gap-2">
@@ -312,12 +317,13 @@ function ReviewPlayer({ userId }: { userId: UserId }) {
           caption={username || ""}
           text={answer}
           strikeThrough={answer.trim() !== "" && numPoints === 0}
-          faded={max === 0}
+          faded={!answerCanScore}
           readOnly={true}
           captionAlwaysOnTop={true}
           emphasis={userId === myUserId}
+          captionNote={alreadyScored && <Trans>already scored</Trans>}
           end={
-            max > 0 ? (
+            answerCanScore ? (
               <span
                 className={classNames(
                   numPoints === 0 ? "text-red-700" : "text-neutral-700",

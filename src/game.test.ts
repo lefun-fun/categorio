@@ -3,17 +3,20 @@ import { expect, test } from "vitest";
 import { MatchTester } from "@lefun/game";
 
 import {
+  AnswerArgs,
+  canScore,
   flagProgress,
   G,
   game,
   GS,
+  isAlreadyScored,
   isDuplicateAnswer,
-  isRepeatAnswer,
   LANGUAGES,
   LEADERBOARD_DURATION,
   LETTERS,
   maxPoints,
   points,
+  roundPoints,
   WRITE_DURATION,
 } from "./game";
 
@@ -167,20 +170,35 @@ test("rounds", () => {
   ).toThrow();
 });
 
-test("isRepeatAnswer", () => {
-  const answers = [
-    { a: "Apple", b: "" },
-    { a: " apple ", b: "" },
-    { a: "Ant", b: "" },
-  ];
-  const check = (userId: string, categoryIndex: number) =>
-    isRepeatAnswer({ answers, userId, categoryIndex });
+test("an answer only scores once per player", () => {
+  const board: AnswerArgs["board"] = {
+    answers: ["Carnival", " carnival ", "Coca Cola", "coca cola", "", ""].map(
+      (answer) => ({ a: answer }),
+    ),
+    letter: C,
+    flags: Array.from({ length: 6 }, () => ({ a: {} })),
+    userIds: ["a"],
+  };
+  const check = (categoryIndex: number) => {
+    const args = { board, userId: "a", categoryIndex };
+    return [canScore(args), isAlreadyScored(args)];
+  };
 
-  expect(check("a", 0)).toBe(false);
-  expect(check("a", 1)).toBe(true);
-  expect(check("a", 2)).toBe(false);
-  // Empty answers are never repeats.
-  expect(check("b", 1)).toBe(false);
+  expect(check(0)).toEqual([true, false]);
+  expect(check(1)).toEqual([false, true]);
+  expect(check(2)).toEqual([true, false]);
+  expect(check(3)).toEqual([false, true]);
+  expect(check(5)).toEqual([false, false]);
+  expect(roundPoints(board, "a")).toBe(3);
+
+  // When an earlier answer scores less, the later one can still score more, and
+  // only the best one counts.
+  board.flags[2].a.a = 1;
+  expect(check(3)).toEqual([true, false]);
+  expect(roundPoints(board, "a")).toBe(3);
+  board.flags[3].a.a = 1;
+  expect(check(3)).toEqual([true, true]);
+  expect(roundPoints(board, "a")).toBe(2);
 });
 
 test.each(LANGUAGES)("letters for %s", (language) => {
@@ -231,11 +249,7 @@ test("maxPoints", () => {
   expect(check("")).toBe(0);
   expect(check("  ")).toBe(0);
 
-  // Repeats and duplicates are worth nothing.
-  const repeats = [{ a: "Carnival" }, { a: "carnival" }];
-  expect(
-    maxPoints({ answers: repeats, letter: C, userId: "a", categoryIndex: 1 }),
-  ).toBe(0);
+  // Duplicates are worth nothing.
   const duplicates = [{ a: "Carnival", b: "Carnaval", c: "carnaval" }];
   expect(
     ["a", "b", "c"].map((userId) =>

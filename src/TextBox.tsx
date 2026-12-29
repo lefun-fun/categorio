@@ -10,6 +10,7 @@ export default function TextBox({
   emphasis = false,
   onChange,
   captionAlwaysOnTop = false,
+  captionNote,
   end,
   children,
 }: {
@@ -21,6 +22,8 @@ export default function TextBox({
   emphasis?: boolean;
   onChange?: (text: string) => void;
   captionAlwaysOnTop?: boolean;
+  // Shown after the caption, when it is on top.
+  captionNote?: ReactNode;
   // Shown at the end of the input.
   end?: ReactNode;
   children?: ReactNode;
@@ -34,12 +37,18 @@ export default function TextBox({
       {captionOnTop && (
         <div
           className={classNames(
-            "absolute -top-2 left-2 bg-white text-xs px-0.5",
+            "absolute -top-2 left-2 max-w-[calc(100%-1rem)] truncate bg-white text-xs px-0.5",
             focused ? "text-primary" : "text-neutral-700",
             emphasis && "font-medium",
           )}
         >
-          <div>{caption}</div>
+          {caption}
+          {captionNote && (
+            <span className="font-normal text-neutral-500">
+              {" · "}
+              {captionNote}
+            </span>
+          )}
         </div>
       )}
       <input
