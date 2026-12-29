@@ -385,7 +385,7 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
                   numPoints === 0
                     ? "text-red-700"
                     : numPoints < max
-                      ? "text-amber-600"
+                      ? "text-amber-700"
                       : "text-neutral-700"
                 }
               >
