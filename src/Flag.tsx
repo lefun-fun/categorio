@@ -23,8 +23,8 @@ export function Flag({
       categoryIndex,
     }),
   );
-  const pointsTaken = useSelector(
-    (state) => state.board.flags[categoryIndex][writerId][myUserId] ?? 0,
+  const pointsGiven = useSelector(
+    (state) => state.board.flags[categoryIndex][writerId][myUserId],
   );
   const makeMove = useMakeMove();
   const { t } = useLingui();
@@ -33,22 +33,22 @@ export function Flag({
     <button
       className={classNames(
         "relative",
-        pointsTaken === 0
+        pointsGiven === undefined
           ? writerId === myUserId
             ? "text-neutral-300"
             : "text-neutral-700"
-          : pointsTaken === max
+          : pointsGiven === 0
             ? "text-red-700"
             : "text-amber-600",
       )}
       aria-label={t`Flag`}
-      aria-pressed={pointsTaken > 0}
+      aria-pressed={pointsGiven !== undefined}
       onClick={() => makeMove("flag", { categoryIndex, writerId })}
     >
-      {pointsTaken === 0 ? <FlagOutline /> : <FlagFilled />}
-      {max > 1 && pointsTaken > 0 && (
+      {pointsGiven === undefined ? <FlagOutline /> : <FlagFilled />}
+      {max > 1 && pointsGiven !== undefined && (
         <span className="absolute -right-0.5 -bottom-1.5 text-xs font-medium">
-          {max - pointsTaken}
+          {pointsGiven}
         </span>
       )}
     </button>

@@ -57,9 +57,9 @@ test("write, review and flag", () => {
     match.makeMove(userId, "flag", { categoryIndex, writerId });
 
   flag(p0, 0, p1);
-  expect(match.board.flags[0][p1][p0]).toBe(1);
+  expect(match.board.flags[0][p1]).toEqual({ [p0]: 0 });
   flag(p0, 0, p1);
-  expect(match.board.flags[0][p1][p0]).toBe(0);
+  expect(match.board.flags[0][p1]).toEqual({});
 
   // Not for another category.
   expect(() => flag(p1, 1, p0)).toThrow();
@@ -259,45 +259,42 @@ test("maxPoints", () => {
 });
 
 test.each([
-  // [answer, points taken away by the writer, then by each other player, points,
-  // flag progress towards 0 points and 1 point]
-  ["Carnival", 0, [], 1, 0, 0],
-  ["Carnival", 0, [1], 0, 1, 0],
-  ["Carnival", 0, [1, 0], 1, 0.5, 0],
-  ["Carnival", 0, [1, 1], 0, 1, 0],
-  ["Carnival", 0, [1, 0, 0], 1, 0.5, 0],
-  ["Carnival", 0, [1, 1, 0], 0, 1, 0],
-  ["Carnival", 0, [1, 1, 0, 0], 1, 2 / 3, 0],
-  ["Coca Cola", 0, [1, 0, 0], 2, 0, 0.5],
-  ["Coca Cola", 0, [1, 1, 0], 1, 0, 1],
-  ["Coca Cola", 0, [1, 2, 0], 1, 0.5, 0.5],
-  ["Coca Cola", 0, [2, 2, 0], 0, 1, 0],
-  ["Coca Cola", 0, [2, 2, 1, 0], 1, 2 / 3, 1 / 3],
+  // [answer, flag of the writer, then of each other player, points, flag progress
+  // towards 0 points and 1 point]
+  ["Carnival", null, [], 1, 0, 0],
+  ["Carnival", null, [0], 0, 1, 0],
+  ["Carnival", null, [0, null], 1, 0.5, 0],
+  ["Carnival", null, [0, 0], 0, 1, 0],
+  ["Carnival", null, [0, null, null], 1, 0.5, 0],
+  ["Carnival", null, [0, 0, null], 0, 1, 0],
+  ["Carnival", null, [0, 0, null, null], 1, 2 / 3, 0],
+  ["Coca Cola", null, [1, null, null], 2, 0, 0.5],
+  ["Coca Cola", null, [1, 1, null], 1, 0, 1],
+  ["Coca Cola", null, [1, 0, null], 1, 0.5, 0.5],
+  ["Coca Cola", null, [0, 0, null], 0, 1, 0],
+  ["Coca Cola", null, [0, 0, 1, null], 1, 2 / 3, 1 / 3],
   // The writer's flags count on their own.
-  ["Carnival", 1, [], 0, 1, 0],
-  ["Carnival", 1, [0, 0], 0, 1, 0],
-  ["Coca Cola", 1, [0, 0], 1, 0, 1],
-  ["Coca Cola", 1, [2, 0], 1, 0.5, 0.5],
-  ["Coca Cola", 1, [2, 2], 0, 1, 0],
-  ["", 0, [], 0, 0, 0],
+  ["Carnival", 0, [], 0, 1, 0],
+  ["Carnival", 0, [null, null], 0, 1, 0],
+  ["Coca Cola", 1, [null, null], 1, 0, 1],
+  ["Coca Cola", 1, [0, null], 1, 0.5, 0.5],
+  ["Coca Cola", 1, [0, 0], 0, 1, 0],
+  ["", null, [], 0, 0, 0],
 ] as const)(
-  "%s flagged %i by its writer and %j by the others: %i points",
-  (answer, takenByWriter, takenByOthers, numPoints, zero, one) => {
-    const flaggerIds = takenByOthers.map((_, i) => `flagger${i}`);
+  "%s flagged %s by its writer and %j by the others: %i points",
+  (answer, writerFlag, otherFlags, numPoints, zero, one) => {
+    const userIds = ["writer", ...otherFlags.map((_, i) => `flagger${i}`)];
+    const flags: Record<string, number> = {};
+    [writerFlag, ...otherFlags].forEach((given, i) => {
+      if (given !== null) {
+        flags[userIds[i]] = given;
+      }
+    });
     const board = {
       answers: [{ writer: answer }],
       letter: C,
-      flags: [
-        {
-          writer: {
-            writer: takenByWriter,
-            ...Object.fromEntries(
-              flaggerIds.map((id, i) => [id, takenByOthers[i]]),
-            ),
-          },
-        },
-      ],
-      userIds: ["writer", ...flaggerIds],
+      flags: [{ writer: flags }],
+      userIds,
     };
     const args = {
       board,

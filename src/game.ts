@@ -52,7 +52,7 @@ export type B = {
   userIds: UserId[];
   // For each category, the answer of each player for the current round.
   answers: Record<UserId, string>[];
-  // For each category, how many points each player takes away from each answer.
+  // For each category, the points each player gives each answer, when they flag it.
   // The first `UserId` is the writer of the answer, the second is the flagger.
   flags: Record<UserId, Record<UserId, number>>[];
   round: number;
@@ -173,31 +173,33 @@ const answerMaxPoints = ({ board, userId, categoryIndex }: AnswerArgs) =>
     categoryIndex,
   });
 
-// How many points `flaggerId` takes away from an answer.
-const pointsTakenBy = (
-  { board, userId, categoryIndex }: AnswerArgs,
-  flaggerId: UserId,
-) => board.flags[categoryIndex][userId][flaggerId] ?? 0;
+// The points the writer of an answer, and each other player, give it. Without a
+// flag, they give the most points.
+function answerPointsGiven(args: AnswerArgs): {
+  byWriter: number;
+  byOthers: number[];
+} {
+  const { board, userId, categoryIndex } = args;
+  const max = answerMaxPoints(args);
+  const flags = board.flags[categoryIndex][userId];
+  const givenBy = (flaggerId: UserId): number => flags[flaggerId] ?? max;
+  return {
+    byWriter: givenBy(userId),
+    byOthers: board.userIds.filter((id) => id !== userId).map(givenBy),
+  };
+}
 
-// How many points each other player takes away from an answer.
-const pointsTakenByOthers = (args: AnswerArgs) =>
-  args.board.userIds
-    .filter((flaggerId) => flaggerId !== args.userId)
-    .map((flaggerId) => pointsTakenBy(args, flaggerId));
+const majority = (numPlayers: number): number => Math.floor(numPlayers / 2) + 1;
 
-const numFlagsToLosePoint = (numFlaggers: number) =>
-  Math.floor(numFlaggers / 2) + 1;
-
-// An answer loses a point when its writer takes it away, or when more than half of
-// the other players do.
+// An answer gets the points its writer gives it, or that more than half of the other
+// players give it, whichever is lower.
 export function points(args: AnswerArgs): number {
-  const takenByWriter = pointsTakenBy(args, args.userId);
-  const takenByOthers = pointsTakenByOthers(args).sort((a, b) => b - a);
-  const takenByMajority =
-    takenByOthers.length === 0
-      ? 0
-      : takenByOthers[numFlagsToLosePoint(takenByOthers.length) - 1];
-  return answerMaxPoints(args) - Math.max(takenByWriter, takenByMajority);
+  const { byWriter, byOthers } = answerPointsGiven(args);
+  if (byOthers.length === 0) {
+    return byWriter;
+  }
+  byOthers.sort((a, b) => a - b);
+  return Math.min(byWriter, byOthers[majority(byOthers.length) - 1]);
 }
 
 // The most the same answer from the same player scored in a previous category.
@@ -248,17 +250,17 @@ export function flagProgress(args: AnswerArgs): { zero: number; one: number } {
   if (max === 0) {
     return { zero: 0, one: 0 };
   }
-  const takenByOthers = pointsTakenByOthers(args);
-  const takenByWriter = pointsTakenBy(args, args.userId);
-  const needed = numFlagsToLosePoint(takenByOthers.length);
-  const gives = (taken: number, numPoints: number) =>
-    taken > 0 && max - taken === numPoints;
-  const count = (numPoints: number) =>
-    takenByOthers.filter((taken) => gives(taken, numPoints)).length +
-    (gives(takenByWriter, numPoints) ? needed : 0);
-  const zero = Math.min(count(0), needed);
-  const one = Math.min(count(1), needed - zero);
-  return { zero: zero / needed, one: one / needed };
+  const { byWriter, byOthers } = answerPointsGiven(args);
+  const majoritySize = majority(byOthers.length);
+  // Giving the most points is not flagging.
+  const countFlags = (numPoints: number): number =>
+    numPoints < max
+      ? byOthers.filter((pointsGiven) => pointsGiven === numPoints).length +
+        (byWriter === numPoints ? majoritySize : 0)
+      : 0;
+  const numZeros = Math.min(countFlags(0), majoritySize);
+  const numOnes = Math.min(countFlags(1), majoritySize - numZeros);
+  return { zero: numZeros / majoritySize, one: numOnes / majoritySize };
 }
 
 // Whether another player gave the same answer for the same category.
@@ -328,7 +330,7 @@ const endWrite: BM = {
   },
 };
 
-// Take away one more point from an answer, or give them all back.
+// Give one point less to an answer, and after 0, remove the flag.
 const flag: PM<"flag"> = {
   canDo({ board, payload }) {
     const { categoryIndex, writerId } = payload;
@@ -343,7 +345,12 @@ const flag: PM<"flag"> = {
     const { categoryIndex, writerId } = payload;
     const max = answerMaxPoints({ board, userId: writerId, categoryIndex });
     const flags = board.flags[categoryIndex][writerId];
-    flags[userId] = ((flags[userId] ?? 0) + 1) % (max + 1);
+    const pointsGiven = flags[userId] ?? max;
+    if (pointsGiven === 0) {
+      delete flags[userId];
+    } else {
+      flags[userId] = pointsGiven - 1;
+    }
   },
 };
 
