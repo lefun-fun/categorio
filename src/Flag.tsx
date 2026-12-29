@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import classNames from "classnames";
+import { ReactNode } from "react";
 
 import { UserId } from "@lefun/core";
 import { useMyUserId } from "@lefun/ui";
@@ -13,7 +14,7 @@ export function Flag({
 }: {
   categoryIndex: number;
   writerId: UserId;
-}) {
+}): ReactNode {
   const myUserId = useMyUserId();
   const max = useSelector((state) =>
     maxPoints({
@@ -56,7 +57,7 @@ export function Flag({
 }
 
 // Icons from https://tabler.io/icons
-function FlagOutline() {
+function FlagOutline(): ReactNode {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -74,7 +75,7 @@ function FlagOutline() {
   );
 }
 
-function FlagFilled() {
+function FlagFilled(): ReactNode {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

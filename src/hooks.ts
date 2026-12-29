@@ -16,7 +16,7 @@ export function useSecondsLeft(endsAt: number | null): number | null {
       return;
     }
     // Right away, or we would count from when the previous timer stopped.
-    const tick = () => setNow(Date.now());
+    const tick = (): void => setNow(Date.now());
     tick();
     const interval = setInterval(tick, 250);
     return () => clearInterval(interval);

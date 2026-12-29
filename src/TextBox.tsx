@@ -27,7 +27,7 @@ export default function TextBox({
   // Shown at the end of the input.
   end?: ReactNode;
   children?: ReactNode;
-}) {
+}): ReactNode {
   const [focused, setFocused] = useState(false);
 
   const captionOnTop = focused || text || captionAlwaysOnTop;

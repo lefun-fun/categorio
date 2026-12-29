@@ -33,7 +33,7 @@ const phaseToComponent: Record<Phase, ElementType> = {
   leaderboard: LeaderboardContent,
 };
 
-function Header() {
+function Header(): ReactNode {
   const round = useSelector((state) => state.board.round);
   const phase = useSelector((state) => state.board.phase);
   const letter = useSelector((state) => state.board.letter);
@@ -76,7 +76,7 @@ function Header() {
   );
 }
 
-function ReviewProgress() {
+function ReviewProgress(): ReactNode {
   const numCategories = useSelector((state) => state.board.categories.length);
   const categoryIndex = useSelector((state) => state.board.categoryIndex);
   return (
@@ -103,7 +103,7 @@ function ReviewProgress() {
   );
 }
 
-function AnswerInput({ categoryIndex }: { categoryIndex: number }) {
+function AnswerInput({ categoryIndex }: { categoryIndex: number }): ReactNode {
   const category = useSelector(
     (state) => state.board.categories[categoryIndex],
   );
@@ -131,7 +131,7 @@ function AnswerInput({ categoryIndex }: { categoryIndex: number }) {
   );
 }
 
-function ReviewContent() {
+function ReviewContent(): ReactNode {
   const userIds = useSelector((state) => state.board.userIds);
   const categoryIndex = useSelector((state) => state.board.categoryIndex);
   const category = useSelector(
@@ -154,7 +154,7 @@ function ReviewContent() {
   );
 }
 
-function LeaderboardContent() {
+function LeaderboardContent(): ReactNode {
   const userIds = useSelector((state) => state.board.userIds);
   const round = useSelector((state) => state.board.round);
   const numRounds = useSelector((state) => state.board.numRounds);
@@ -201,7 +201,7 @@ function LeaderboardPlayer({
   total: number;
   gained: number;
   isFirst: boolean;
-}) {
+}): ReactNode {
   const username = useUsername(userId);
   const myUserId = useMyUserId();
   return (
@@ -239,7 +239,7 @@ function ReadyButton({
 }: {
   label: ReactNode;
   onToggle: (isReady: boolean) => void;
-}) {
+}): ReactNode {
   const isPlayer = useIsPlayer();
   const myUserId = useMyUserId();
   const iAmReady = useSelector((state) => state.board.isReady[myUserId]);
@@ -272,7 +272,7 @@ function ReadyButton({
   );
 }
 
-function WriteContent() {
+function WriteContent(): ReactNode {
   const numCategories = useSelector((state) => state.board.categories.length);
   return (
     <div className="flex-1 flex flex-col justify-between p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
@@ -285,7 +285,7 @@ function WriteContent() {
   );
 }
 
-function ReviewPlayer({ userId }: { userId: UserId }) {
+function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
   const username = useUsername(userId);
   const myUserId = useMyUserId();
   const isPlayer = useIsPlayer();
@@ -357,7 +357,7 @@ function ReviewPlayer({ userId }: { userId: UserId }) {
   );
 }
 
-export function Board() {
+export function Board(): ReactNode {
   useFonts();
   const phase = useSelector((state) => state.board.phase);
   const Content = phaseToComponent[phase];

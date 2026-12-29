@@ -22,7 +22,7 @@ const fillAnswers = (
   match: MatchTester<GS, G>,
   userId: string,
   answers: string[],
-) => {
+): void => {
   answers.forEach((answer, categoryIndex) => {
     match.makeMove(userId, "write", { categoryIndex, answer });
   });
@@ -51,8 +51,11 @@ test("write, review and flag", () => {
     match.makeMove(p0, "write", { categoryIndex: 0, answer: "Avocado" }),
   ).toThrow();
 
-  const flag = (userId: string, categoryIndex: number, writerId: string) =>
-    match.makeMove(userId, "flag", { categoryIndex, writerId });
+  const flag = (
+    userId: string,
+    categoryIndex: number,
+    writerId: string,
+  ): void => match.makeMove(userId, "flag", { categoryIndex, writerId });
 
   flag(p0, 0, p1);
   expect(match.board.flags[0][p1]).toEqual({ [p0]: 0 });
@@ -96,7 +99,7 @@ test("write, review and flag", () => {
   expect(match.board.points).toEqual([{ [p0]: 1, [p1]: 1 }]);
 });
 
-const reviewEverything = (match: MatchTester<GS, G>) => {
+const reviewEverything = (match: MatchTester<GS, G>): void => {
   const { userIds, categories } = match.board;
   categories.forEach((_, categoryIndex) => {
     for (const userId of userIds) {
@@ -177,7 +180,7 @@ test("an answer only scores once per player", () => {
     flags: Array.from({ length: 6 }, () => ({ a: {} })),
     userIds: ["a"],
   };
-  const check = (categoryIndex: number) => {
+  const check = (categoryIndex: number): boolean[] => {
     const args = { board, userId: "a", categoryIndex };
     return [canScore(args), isAlreadyScored(args)];
   };
@@ -214,7 +217,7 @@ test.each(LANGUAGES)("letters for %s", (language) => {
 
 test("isDuplicateAnswer", () => {
   const answers = [{ a: "Apple", b: " apple ", c: "Ant", d: "", e: "" }];
-  const check = (userId: string) =>
+  const check = (userId: string): boolean =>
     isDuplicateAnswer({ answers, userId, categoryIndex: 0 });
 
   expect(check("a")).toBe(true);
@@ -227,7 +230,7 @@ test("isDuplicateAnswer", () => {
 const C = "C";
 
 test("maxPoints", () => {
-  const check = (answer: string, letter = C) =>
+  const check = (answer: string, letter = C): number =>
     maxPoints({
       answers: [{ a: answer }],
       letter,

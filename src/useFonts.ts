@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-function useFonts() {
+function useFonts(): void {
   // Add the google font. This is a bit hacky but we have no other way to control the
   // "outer" HTML.
   useEffect(() => {

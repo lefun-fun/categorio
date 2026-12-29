@@ -137,9 +137,9 @@ type PM<K extends keyof PMT> = PlayerMove<GS, PMT[K], PMT, BMT, PS>;
 type BM<P = null> = BoardMove<GS, P, PMT, BMT, PS>;
 type SideEffects = MoveSideEffects<PMT, BMT, PS>;
 
-const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
+const sum = (numbers: number[]): number => numbers.reduce((a, b) => a + b, 0);
 
-const normalize = (answer: string) =>
+const normalize = (answer: string): string =>
   answer.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 
 // The points an answer is worth before flags: 2 for two words or more that all start
@@ -169,7 +169,11 @@ export type AnswerArgs = {
   categoryIndex: number;
 };
 
-const answerMaxPoints = ({ board, userId, categoryIndex }: AnswerArgs) =>
+const answerMaxPoints = ({
+  board,
+  userId,
+  categoryIndex,
+}: AnswerArgs): number =>
   maxPoints({
     answers: board.answers,
     letter: board.letter,
@@ -226,7 +230,7 @@ function earlierPoints(args: AnswerArgs): number {
 // the review, we only know how much the previous categories scored.
 
 // Whether flags can still change what an answer scores.
-export const canScore = (args: AnswerArgs) =>
+export const canScore = (args: AnswerArgs): boolean =>
   answerMaxPoints(args) > earlierPoints(args);
 
 export function isAlreadyScored(args: AnswerArgs): boolean {
@@ -297,10 +301,10 @@ const write: PM<"write"> = {
   },
 };
 
-const emptyAnswers = (numCategories: number) =>
+const emptyAnswers = (numCategories: number): string[] =>
   Array<string>(numCategories).fill("");
 
-const startWriteTimer = (board: B, ts: number, _: SideEffects) => {
+const startWriteTimer = (board: B, ts: number, _: SideEffects): void => {
   board.phaseEndsAt = ts + board.writeDuration;
   _.delayMove("endWrite", board.writeDuration);
 };
@@ -358,18 +362,18 @@ const flag: PM<"flag"> = {
   },
 };
 
-const notReady = (userIds: UserId[]) =>
+const notReady = (userIds: UserId[]): Record<UserId, boolean> =>
   Object.fromEntries(userIds.map((userId) => [userId, false]));
 
-const everyoneIsReady = (board: B) =>
+const everyoneIsReady = (board: B): boolean =>
   board.userIds.every((userId) => board.isReady[userId]);
 
-export const totalPoints = (points: B["points"], userId: UserId) =>
+export const totalPoints = (points: B["points"], userId: UserId): number =>
   sum(points.map((pointsByUser) => pointsByUser[userId] ?? 0));
 
 // Add up the points of the round and show the leaderboard. The match ends after the
 // last round.
-function endReview(board: B, ts: number, _: SideEffects) {
+function endReview(board: B, ts: number, _: SideEffects): void {
   const { userIds } = board;
 
   board.points.push(
@@ -430,7 +434,7 @@ function startRound({
   secretboard: SB;
   ts: number;
   _: SideEffects;
-}) {
+}): void {
   board.round++;
   board.phase = "write";
   board.letter = secretboard.letters[board.round];

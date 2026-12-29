@@ -35,6 +35,10 @@ export default defineConfig(
         },
       ],
       "simple-import-sort/exports": "error",
+      "@typescript-eslint/explicit-function-return-type": [
+        "error",
+        { allowExpressions: true, allowTypedFunctionExpressions: true },
+      ],
     },
   },
 );
