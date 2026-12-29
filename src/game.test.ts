@@ -43,7 +43,6 @@ test("write, review and flag", () => {
   expect(match.board.phase).toBe("write");
   match.fastForward(1);
   expect(match.board.phase).toBe("review");
-  expect(match.board.phaseEndsAt).toBe(null);
   expect(match.board.answers[0]).toEqual({ [p0]: "Ant", [p1]: "Apple juice" });
   expect(match.board.answers[1]).toEqual({ [p0]: "Ant", [p1]: "" });
 
@@ -108,6 +107,39 @@ const reviewEverything = (match: MatchTester<GS, G>): void => {
   });
 };
 
+test("review timer", () => {
+  const match = new MatchTester<GS, G>({ game, numPlayers: 2 });
+  const [p0, p1] = match.board.userIds;
+  const duration =
+    match.board.reviewIdleDuration + match.board.reviewCountdownDuration;
+
+  match.makeMove(p0, "write", { categoryIndex: 0, answer: "Anything" });
+  match.fastForward(match.board.writeDuration);
+
+  // A category ends when no one changes a flag for a while.
+  match.fastForward(duration - 1);
+  match.makeMove(p1, "flag", { categoryIndex: 0, writerId: p0 });
+  match.makeMove(p1, "flag", { categoryIndex: 0, writerId: p0 });
+  match.makeMove(p1, "flag", { categoryIndex: 0, writerId: p0 });
+  match.makeMove(p1, "ready", { categoryIndex: 0, isReady: true });
+  // Without scheduling a move for each flag change.
+  expect(
+    match.delayedMoves.filter(({ name }) => name === "reviewTimeUp"),
+  ).toHaveLength(1);
+  match.fastForward(duration - 1);
+  expect(match.board.categoryIndex).toBe(0);
+  match.fastForward(1);
+  expect(match.board.categoryIndex).toBe(1);
+  expect(match.board.isReady).toEqual({ [p0]: false, [p1]: false });
+
+  // Up to the leaderboard.
+  for (let i = 1; i < match.board.categories.length; i++) {
+    match.fastForward(duration);
+  }
+  expect(match.board.phase).toBe("leaderboard");
+  expect(match.board.points).toEqual([{ [p0]: 0, [p1]: 0 }]);
+});
+
 test("rounds", () => {
   const match = new MatchTester<GS, G>({ game, numPlayers: 2 });
   const [p0, p1] = match.board.userIds;
@@ -157,6 +189,7 @@ test("rounds", () => {
   reviewEverything(match);
   expect(match.board.phase).toBe("leaderboard");
   expect(match.matchHasEnded).toBe(true);
+  expect(match.board.phaseEndsAt).toBe(null);
   expect(match.board.points).toEqual([
     { [p0]: 1, [p1]: 0 },
     { [p0]: 0, [p1]: 1 },

@@ -75,10 +75,23 @@ function Letter(): ReactNode {
   );
 }
 
-// Red for the last `redFrom` seconds.
-function Countdown({ redFrom }: { redFrom?: number }): ReactNode {
+// Only shown for the last `showFrom` seconds, and red for the last `redFrom` ones.
+function Countdown({
+  showFrom,
+  redFrom,
+}: {
+  showFrom?: number;
+  redFrom?: number;
+}): ReactNode {
   const phaseEndsAt = useSelector((state) => state.board.phaseEndsAt);
   const secondsLeft = useSecondsLeft(phaseEndsAt);
+  if (
+    showFrom !== undefined &&
+    secondsLeft !== null &&
+    secondsLeft > showFrom
+  ) {
+    return null;
+  }
   return (
     <div
       className={classNames(
@@ -149,6 +162,9 @@ function AnswerInput({ categoryIndex }: { categoryIndex: number }): ReactNode {
 }
 
 function ReviewPhase(): ReactNode {
+  const countdownSeconds = useSelector(
+    (state) => state.board.reviewCountdownDuration / 1000,
+  );
   const userIds = useSelector((state) => state.board.userIds);
   const categoryIndex = useSelector((state) => state.board.categoryIndex);
   const category = useSelector(
@@ -157,7 +173,15 @@ function ReviewPhase(): ReactNode {
   const makeMove = useMakeMove();
   return (
     <>
-      <Header center={<Letter />} right={<ReviewProgress />} />
+      <Header
+        center={<Letter />}
+        right={
+          <div className="flex gap-2">
+            <Countdown showFrom={countdownSeconds} redFrom={10} />
+            <ReviewProgress />
+          </div>
+        }
+      />
       <div className="flex justify-center">{category}</div>
       <div className="flex-1 flex flex-col p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
         {userIds.map((userId: UserId) => (

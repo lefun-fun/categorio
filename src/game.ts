@@ -15,6 +15,8 @@ const WRITE_DURATION = 15 * 1000;
 const NUM_CATEGORIES = 3;
 // const NUM_CATEGORIES = 10;
 const LEADERBOARD_DURATION = 10 * 1000;
+const REVIEW_IDLE_DURATION = 5 * 1000;
+const REVIEW_COUNTDOWN_DURATION = 20 * 1000;
 const NUM_ROUNDS = 3;
 
 // The letters a round can use, without the ones that start too few words.
@@ -55,6 +57,10 @@ export type B = {
   // In milliseconds.
   writeDuration: number;
   leaderboardDuration: number;
+  // A category's review ends after `reviewIdleDuration` without a flag change, then a
+  // visible countdown of `reviewCountdownDuration`.
+  reviewIdleDuration: number;
+  reviewCountdownDuration: number;
 
   userIds: UserId[];
   // For each category, the answer of each player for the current round.
@@ -122,8 +128,15 @@ export type PMT = {
   nextRound: NextRoundPayload;
 };
 
+type ReviewTimeUpPayload = {
+  // The category whose timer scheduled the move.
+  round: number;
+  categoryIndex: number;
+};
+
 export type BMT = {
   endWrite: null;
+  reviewTimeUp: ReviewTimeUpPayload;
   startRound: StartRoundPayload;
 };
 
@@ -315,11 +328,24 @@ const initMove: BM = {
   },
 };
 
+const reviewDuration = (board: B): number =>
+  board.reviewIdleDuration + board.reviewCountdownDuration;
+
+const restartReviewTimer = (board: B, ts: number): void => {
+  board.phaseEndsAt = ts + reviewDuration(board);
+};
+
+const startReviewTimer = (board: B, ts: number, _: SideEffects): void => {
+  restartReviewTimer(board, ts);
+  const { round, categoryIndex } = board;
+  _.delayMove("reviewTimeUp", { round, categoryIndex }, reviewDuration(board));
+};
+
 const endWrite: BM = {
-  execute({ board, playerboards }) {
+  execute({ board, playerboards, ts, _ }) {
     board.phase = "review";
     board.categoryIndex = 0;
-    board.phaseEndsAt = null;
+    startReviewTimer(board, ts, _);
 
     const { userIds, categories } = board;
 
@@ -349,7 +375,7 @@ const flag: PM<"flag"> = {
       canScore({ board, userId: writerId, categoryIndex })
     );
   },
-  executeNow({ board, userId, payload }) {
+  executeNow({ board, userId, payload, ts }) {
     const { categoryIndex, writerId } = payload;
     const max = answerMaxPoints({ board, userId: writerId, categoryIndex });
     const flags = board.flags[categoryIndex][writerId];
@@ -359,6 +385,7 @@ const flag: PM<"flag"> = {
     } else {
       flags[userId] = pointsGiven - 1;
     }
+    restartReviewTimer(board, ts);
   },
 };
 
@@ -384,6 +411,7 @@ function endReview(board: B, ts: number, _: SideEffects): void {
   board.phase = "leaderboard";
 
   if (board.round === board.numRounds - 1) {
+    board.phaseEndsAt = null;
     _.endMatch();
     for (const userId of userIds) {
       _.logPlayerStat(userId, "score", totalPoints(board.points, userId));
@@ -399,6 +427,17 @@ function endReview(board: B, ts: number, _: SideEffects): void {
   );
 }
 
+// Move on to the next category, or to the leaderboard after the last one.
+function nextCategory(board: B, ts: number, _: SideEffects): void {
+  board.isReady = notReady(board.userIds);
+  if (board.categoryIndex < board.categories.length - 1) {
+    board.categoryIndex++;
+    startReviewTimer(board, ts, _);
+  } else {
+    endReview(board, ts, _);
+  }
+}
+
 const ready: PM<"ready"> = {
   canDo({ board, payload }) {
     return (
@@ -408,16 +447,28 @@ const ready: PM<"ready"> = {
   executeNow({ board, userId, payload, ts, _ }) {
     board.isReady[userId] = payload.isReady;
 
-    if (!everyoneIsReady(board)) {
+    if (everyoneIsReady(board)) {
+      nextCategory(board, ts, _);
+    }
+  },
+};
+
+// We can't cancel a delayed move: instead of scheduling one for each flag change,
+// the pending one schedules another when a flag change restarted the timer.
+const reviewTimeUp: BM<ReviewTimeUpPayload> = {
+  execute({ board, payload, ts, _ }) {
+    if (
+      board.phase !== "review" ||
+      board.round !== payload.round ||
+      board.categoryIndex !== payload.categoryIndex ||
+      board.phaseEndsAt === null
+    ) {
       return;
     }
-
-    board.isReady = notReady(board.userIds);
-
-    if (board.categoryIndex < board.categories.length - 1) {
-      board.categoryIndex++;
+    if (ts < board.phaseEndsAt) {
+      _.delayMove("reviewTimeUp", payload, board.phaseEndsAt - ts);
     } else {
-      endReview(board, ts, _);
+      nextCategory(board, ts, _);
     }
   },
 };
@@ -509,6 +560,8 @@ const game = {
       numRounds: NUM_ROUNDS,
       writeDuration: WRITE_DURATION,
       leaderboardDuration: LEADERBOARD_DURATION,
+      reviewIdleDuration: REVIEW_IDLE_DURATION,
+      reviewCountdownDuration: REVIEW_COUNTDOWN_DURATION,
       round: 0,
       categoryIndex: 0,
       userIds: players,
@@ -530,7 +583,12 @@ const game = {
     return { board, playerboards, secretboard: { letters } };
   },
   playerMoves: { write, flag, ready, nextRound },
-  boardMoves: { [INIT_MOVE]: initMove, endWrite, startRound: startRoundMove },
+  boardMoves: {
+    [INIT_MOVE]: initMove,
+    endWrite,
+    reviewTimeUp,
+    startRound: startRoundMove,
+  },
   gameSettings,
   playerStats,
   minPlayers: 1,
