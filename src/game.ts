@@ -8,10 +8,12 @@ import {
   PlayerMove,
 } from "@lefun/game";
 
-// Shorter in the dev server, where we can't skip timers yet. `import.meta.env` is
-// undefined outside of Vite, e.g. when lingui imports the game.
-// TODO Remove once @lefun/dev-server has a "Run now" button for delayed moves.
-export const WRITE_DURATION = (import.meta.env?.DEV ? 15 : 3 * 60) * 1000;
+// Shorter matches, for quick testing.
+// TODO Switch to the production values before going live.
+export const WRITE_DURATION = 15 * 1000;
+// export const WRITE_DURATION = 3 * 60 * 1000;
+const NUM_CATEGORIES = 3;
+// const NUM_CATEGORIES = 10;
 export const LEADERBOARD_DURATION = 10 * 1000;
 const NUM_ROUNDS = 3;
 
@@ -41,8 +43,6 @@ const CATEGORIES = [
   // "Something Blue",
   // "Pop Artist",
 ];
-
-const NUM_CATEGORIES = CATEGORIES.length;
 
 export type Phase = "write" | "review" | "leaderboard";
 
@@ -271,7 +271,8 @@ const write: PM<"write"> = {
   },
 };
 
-const emptyAnswers = () => Array<string>(NUM_CATEGORIES).fill("");
+const emptyAnswers = (numCategories: number) =>
+  Array<string>(numCategories).fill("");
 
 const startWriteTimer = (board: B, ts: number, _: SideEffects) => {
   board.phaseEndsAt = ts + WRITE_DURATION;
@@ -411,7 +412,7 @@ function startRound({
   board.flags = [];
   board.isReady = notReady(board.userIds);
   for (const userId of board.userIds) {
-    playerboards[userId].answers = emptyAnswers();
+    playerboards[userId].answers = emptyAnswers(board.categories.length);
   }
   startWriteTimer(board, ts, _);
 }
@@ -474,7 +475,7 @@ const game = {
     const letters = random.shuffled(LETTERS[language]).slice(0, NUM_ROUNDS);
 
     const board: B = {
-      categories: CATEGORIES,
+      categories: CATEGORIES.slice(0, NUM_CATEGORIES),
       round: 0,
       numRounds: NUM_ROUNDS,
       categoryIndex: 0,
@@ -491,7 +492,7 @@ const game = {
     const playerboards: Record<UserId, PB> = {};
 
     for (const userId of players) {
-      playerboards[userId] = { answers: emptyAnswers() };
+      playerboards[userId] = { answers: emptyAnswers(board.categories.length) };
     }
 
     return { board, playerboards, secretboard: { letters } };
