@@ -44,7 +44,8 @@ function Header() {
 
   return (
     <div className="flex p-1.5 pb-2">
-      <div className="flex-1">
+      {/* `min-w-0` so that both sides keep the same width whatever they show. */}
+      <div className="flex-1 min-w-0">
         <div className="flex flex-col leading-5 text-neutral-700">
           <Trans>Round {round + 1}</Trans>
           <span className="text-primary font-medium">
@@ -63,7 +64,7 @@ function Header() {
       )}
       <div
         className={classNames(
-          "flex-1 flex justify-end text-3xl tabular-nums",
+          "flex-1 min-w-0 flex justify-end text-3xl tabular-nums",
           phase === "write" && secondsLeft !== null && secondsLeft <= 10
             ? "text-red-700"
             : "text-neutral-500",
