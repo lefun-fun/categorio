@@ -28,17 +28,20 @@ const phaseNames: Record<Phase, MessageDescriptor> = {
 };
 
 const phaseToComponent: Record<Phase, ElementType> = {
-  write: WriteContent,
-  review: ReviewContent,
-  leaderboard: LeaderboardContent,
+  write: WritePhase,
+  review: ReviewPhase,
+  leaderboard: LeaderboardPhase,
 };
 
-function Header(): ReactNode {
+function Header({
+  center,
+  right,
+}: {
+  center?: ReactNode;
+  right?: ReactNode;
+}): ReactNode {
   const round = useSelector((state) => state.board.round);
   const phase = useSelector((state) => state.board.phase);
-  const letter = useSelector((state) => state.board.letter);
-  const phaseEndsAt = useSelector((state) => state.board.phaseEndsAt);
-  const secondsLeft = useSecondsLeft(phaseEndsAt);
 
   const { _ } = useLingui();
 
@@ -53,25 +56,39 @@ function Header(): ReactNode {
           </span>
         </div>
       </div>
-      {phase !== "leaderboard" && (
-        <div
-          className={`h-10 w-10 text-4xl font-medium
+      {center}
+      <div className="flex-1 min-w-0 flex justify-end">{right}</div>
+    </div>
+  );
+}
+
+function Letter(): ReactNode {
+  const letter = useSelector((state) => state.board.letter);
+  return (
+    <div
+      className={`h-10 w-10 text-4xl font-medium
         bg-white border border-black text-neutral-800 rounded-sm shadow-md
         flex items-center justify-center`}
-        >
-          <div>{letter}</div>
-        </div>
+    >
+      <div>{letter}</div>
+    </div>
+  );
+}
+
+// Red for the last `redFrom` seconds.
+function Countdown({ redFrom }: { redFrom?: number }): ReactNode {
+  const phaseEndsAt = useSelector((state) => state.board.phaseEndsAt);
+  const secondsLeft = useSecondsLeft(phaseEndsAt);
+  return (
+    <div
+      className={classNames(
+        "text-3xl tabular-nums",
+        redFrom !== undefined && secondsLeft !== null && secondsLeft <= redFrom
+          ? "text-red-700"
+          : "text-neutral-500",
       )}
-      <div
-        className={classNames(
-          "flex-1 min-w-0 flex justify-end text-3xl tabular-nums",
-          phase === "write" && secondsLeft !== null && secondsLeft <= 10
-            ? "text-red-700"
-            : "text-neutral-500",
-        )}
-      >
-        {phase === "review" ? <ReviewProgress /> : secondsLeft}
-      </div>
+    >
+      {secondsLeft}
     </div>
   );
 }
@@ -131,7 +148,7 @@ function AnswerInput({ categoryIndex }: { categoryIndex: number }): ReactNode {
   );
 }
 
-function ReviewContent(): ReactNode {
+function ReviewPhase(): ReactNode {
   const userIds = useSelector((state) => state.board.userIds);
   const categoryIndex = useSelector((state) => state.board.categoryIndex);
   const category = useSelector(
@@ -139,7 +156,8 @@ function ReviewContent(): ReactNode {
   );
   const makeMove = useMakeMove();
   return (
-    <div className="flex-1 flex flex-col min-h-0">
+    <>
+      <Header center={<Letter />} right={<ReviewProgress />} />
       <div className="flex justify-center">{category}</div>
       <div className="flex-1 flex flex-col p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
         {userIds.map((userId: UserId) => (
@@ -150,11 +168,11 @@ function ReviewContent(): ReactNode {
         label={<Trans>Ready</Trans>}
         onToggle={(isReady) => makeMove("ready", { categoryIndex, isReady })}
       />
-    </div>
+    </>
   );
 }
 
-function LeaderboardContent(): ReactNode {
+function LeaderboardPhase(): ReactNode {
   const userIds = useSelector((state) => state.board.userIds);
   const round = useSelector((state) => state.board.round);
   const numRounds = useSelector((state) => state.board.numRounds);
@@ -168,7 +186,8 @@ function LeaderboardContent(): ReactNode {
   const sortedUserIds = userIds.toSorted((a, b) => totals[b] - totals[a]);
 
   return (
-    <div className="flex-1 flex flex-col min-h-0">
+    <>
+      <Header right={<Countdown />} />
       <div className="flex-1 flex flex-col p-2 vmd:p-3 space-y-2 overflow-y-auto">
         {sortedUserIds.map((userId) => (
           <LeaderboardPlayer
@@ -187,7 +206,7 @@ function LeaderboardContent(): ReactNode {
           onToggle={(isReady) => makeMove("nextRound", { round, isReady })}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -272,16 +291,19 @@ function ReadyButton({
   );
 }
 
-function WriteContent(): ReactNode {
+function WritePhase(): ReactNode {
   const numCategories = useSelector((state) => state.board.categories.length);
   return (
-    <div className="flex-1 flex flex-col justify-between p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
-      {Array(numCategories)
-        .fill(null)
-        .map((_, categoryIndex) => (
-          <AnswerInput key={categoryIndex} categoryIndex={categoryIndex} />
-        ))}
-    </div>
+    <>
+      <Header center={<Letter />} right={<Countdown redFrom={10} />} />
+      <div className="flex-1 flex flex-col justify-between p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
+        {Array(numCategories)
+          .fill(null)
+          .map((_, categoryIndex) => (
+            <AnswerInput key={categoryIndex} categoryIndex={categoryIndex} />
+          ))}
+      </div>
+    </>
   );
 }
 
@@ -364,7 +386,6 @@ export function Board(): ReactNode {
   return (
     <div className="flex flex-col items-center justify-center w-full h-full overflow-hidden">
       <div className="w-full max-w-96 h-full max-h-vmd bg-neutral-50 flex flex-col rounded-sm">
-        <Header />
         <Content />
       </div>
     </div>
