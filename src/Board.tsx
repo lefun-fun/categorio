@@ -272,7 +272,7 @@ function Winners({ winnerIds }: { winnerIds: UserId[] }): ReactNode {
       ),
     );
   return (
-    <div className="px-2 py-2 text-center text-xl wrap-anywhere">
+    <div className="px-2 py-6 text-center text-xl wrap-anywhere">
       🏆{" "}
       {winnerIds.length === 1 ? (
         <Trans>{names} wins!</Trans>
