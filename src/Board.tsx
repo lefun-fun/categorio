@@ -13,6 +13,7 @@ import {
   canScore,
   flagProgress,
   isAlreadyScored,
+  isDuplicateAnswer,
   MAX_ANSWER_LENGTH,
   maxPoints,
   Phase,
@@ -332,6 +333,9 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
   const alreadyScored = useSelector((state) =>
     isAlreadyScored({ board: state.board, userId, categoryIndex }),
   );
+  const isDuplicate = useSelector((state) =>
+    isDuplicateAnswer({ answers: state.board.answers, userId, categoryIndex }),
+  );
   const max = useSelector((state) =>
     maxPoints({
       answers: state.board.answers,
@@ -363,7 +367,13 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
           readOnly={true}
           captionAlwaysOnTop={true}
           emphasis={userId === myUserId}
-          captionNote={alreadyScored && <Trans>already scored</Trans>}
+          captionNote={
+            isDuplicate ? (
+              <Trans>duplicate</Trans>
+            ) : (
+              alreadyScored && <Trans>already scored</Trans>
+            )
+          }
           end={
             answerCanScore ? (
               <span

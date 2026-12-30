@@ -76,6 +76,10 @@ msgstr "{numPoints}<0>pts</0>"
 msgid "already scored"
 msgstr "already scored"
 
+#: src/Board.tsx
+msgid "duplicate"
+msgstr "duplicate"
+
 #: src/Flag.tsx
 msgid "Flag"
 msgstr "Flag"
