@@ -471,6 +471,11 @@ export const totalPoints = (points: B["points"], userId: UserId): number =>
 
 // Add up the points of the round and show the leaderboard. The match ends after the
 // last round.
+// On the leaderboard of the last round.
+export function matchHasEnded(board: B): boolean {
+  return board.phase === "leaderboard" && board.round === board.numRounds - 1;
+}
+
 function endReview(board: B, ts: number, _: SideEffects): void {
   const { userIds } = board;
 
@@ -481,7 +486,7 @@ function endReview(board: B, ts: number, _: SideEffects): void {
   );
   board.phase = "leaderboard";
 
-  if (board.round === board.numRounds - 1) {
+  if (matchHasEnded(board)) {
     board.phaseEndsAt = null;
     _.endMatch();
     for (const userId of userIds) {
@@ -573,8 +578,8 @@ const nextRound: PM<"nextRound"> = {
   canDo({ board, payload }) {
     return (
       board.phase === "leaderboard" &&
+      !matchHasEnded(board) &&
       board.round === payload.round &&
-      board.round < board.numRounds - 1 &&
       typeof payload.isReady === "boolean"
     );
   },

@@ -11,6 +11,7 @@ import {
   useMyUserId,
   useToClientTime,
   useUsername,
+  useUsernames,
 } from "@lefun/ui";
 
 import { Flag } from "./Flag";
@@ -20,6 +21,7 @@ import {
   hasAnswer,
   isAlreadyScored,
   isDuplicateAnswer,
+  matchHasEnded,
   MAX_ANSWER_LENGTH,
   maxPoints,
   Phase,
@@ -56,6 +58,7 @@ function Header({
 }): ReactNode {
   const round = useSelector((state) => state.board.round);
   const phase = useSelector((state) => state.board.phase);
+  const ended = useSelector((state) => matchHasEnded(state.board));
 
   const { _ } = useLingui();
 
@@ -66,7 +69,7 @@ function Header({
         <div className="flex flex-col leading-5 text-neutral-700">
           <Trans>Round {round + 1}</Trans>
           <span className="text-primary font-medium">
-            {_(phaseNames[phase])}
+            {ended ? <Trans>Final scores</Trans> : _(phaseNames[phase])}
           </span>
         </div>
       </div>
@@ -210,8 +213,8 @@ function ReviewPhase(): ReactNode {
 function LeaderboardPhase(): ReactNode {
   const userIds = useSelector((state) => state.board.userIds);
   const round = useSelector((state) => state.board.round);
-  const numRounds = useSelector((state) => state.board.numRounds);
   const points = useSelector((state) => state.board.points);
+  const ended = useSelector((state) => matchHasEnded(state.board));
   const makeMove = useMakeMove();
 
   const totals = Object.fromEntries(
@@ -223,6 +226,11 @@ function LeaderboardPhase(): ReactNode {
   return (
     <>
       <Header right={<Countdown />} />
+      {ended && (
+        <Winners
+          winnerIds={userIds.filter((userId) => totals[userId] === topTotal)}
+        />
+      )}
       <div className="flex-1 flex flex-col p-2 vmd:p-3 space-y-2 overflow-y-auto">
         {sortedUserIds.map((userId) => (
           <LeaderboardPlayer
@@ -235,13 +243,40 @@ function LeaderboardPhase(): ReactNode {
           />
         ))}
       </div>
-      {round < numRounds - 1 && (
+      {!ended && (
         <ReadyButton
           label={<Trans>Next round</Trans>}
           onToggle={(isReady) => makeMove("nextRound", { round, isReady })}
         />
       )}
     </>
+  );
+}
+
+function Winners({ winnerIds }: { winnerIds: UserId[] }): ReactNode {
+  const usernames = useUsernames();
+  const { i18n } = useLingui();
+  // "A, B, and C" in English, "A, B et C" in French.
+  const names = new Intl.ListFormat(i18n.locale)
+    .formatToParts(winnerIds.map((userId) => usernames[userId]))
+    .map((part, i) =>
+      part.type === "element" ? (
+        <span key={i} className="font-medium">
+          {part.value}
+        </span>
+      ) : (
+        part.value
+      ),
+    );
+  return (
+    <div className="px-2 py-2 text-center text-xl wrap-anywhere">
+      🏆{" "}
+      {winnerIds.length === 1 ? (
+        <Trans>{names} wins!</Trans>
+      ) : (
+        <Trans>{names} win!</Trans>
+      )}
+    </div>
   );
 }
 

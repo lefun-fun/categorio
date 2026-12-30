@@ -69,6 +69,14 @@ msgid "lefun.settings.language.options.fr_CA.shortLabel"
 msgstr "French"
 
 #: src/Board.tsx
+msgid "{names} win!"
+msgstr "{names} win!"
+
+#: src/Board.tsx
+msgid "{names} wins!"
+msgstr "{names} wins!"
+
+#: src/Board.tsx
 msgid "{numPoints}<0>pts</0>"
 msgstr "{numPoints}<0>pts</0>"
 
@@ -79,6 +87,10 @@ msgstr "already scored"
 #: src/Board.tsx
 msgid "duplicate"
 msgstr "duplicate"
+
+#: src/Board.tsx
+msgid "Final scores"
+msgstr "Final scores"
 
 #: src/Flag.tsx
 msgid "Flag"
