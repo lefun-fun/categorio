@@ -240,7 +240,7 @@ function LeaderboardPhase(): ReactNode {
             total={totals[userId]}
             // No "+N" after the first round: it would equal the total.
             gained={round > 0 ? points[round][userId] : 0}
-            isFirst={totals[userId] === topTotal}
+            topTotal={topTotal}
           />
         ))}
       </div>
@@ -285,12 +285,12 @@ function LeaderboardPlayer({
   userId,
   total,
   gained,
-  isFirst,
+  topTotal,
 }: {
   userId: UserId;
   total: number;
   gained: number;
-  isFirst: boolean;
+  topTotal: number;
 }): ReactNode {
   const username = useUsername(userId);
   const myUserId = useMyUserId();
@@ -307,12 +307,16 @@ function LeaderboardPlayer({
       <div
         className={classNames(
           "w-12 text-center text-3xl tabular-nums bg-white border-b border-neutral-500",
-          total === 0
-            ? "text-neutral-400"
-            : isFirst
-              ? "text-primary"
-              : "text-neutral-800",
+          total === 0 && "text-neutral-400",
         )}
+        style={
+          total === 0
+            ? undefined
+            : {
+                // From the primary color for the top total to dark gray.
+                color: `color-mix(in oklab, var(--color-primary) ${(100 * total) / topTotal}%, var(--color-neutral-800))`,
+              }
+        }
       >
         {total}
       </div>
