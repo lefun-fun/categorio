@@ -559,7 +559,7 @@ const gameSettings = [
 const game = {
   initialBoards: ({ players, random, matchSettings }) => {
     const language = matchSettings.language as Language;
-    const letters = random.shuffled(LETTERS[language]).slice(0, NUM_ROUNDS);
+    const letters = random.sample(LETTERS[language], { size: NUM_ROUNDS });
 
     const board: B = {
       categories: random.sample(CATEGORIES[language], { size: NUM_CATEGORIES }),
