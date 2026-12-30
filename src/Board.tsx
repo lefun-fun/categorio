@@ -105,7 +105,7 @@ function Countdown({ redFrom }: { redFrom?: number }): ReactNode {
   return (
     <div
       className={classNames(
-        "text-3xl tabular-nums",
+        "text-3xl leading-none tabular-nums",
         redFrom !== undefined && secondsLeft !== null && secondsLeft <= redFrom
           ? "text-red-700"
           : "text-neutral-500",
@@ -120,17 +120,13 @@ function ReviewProgress(): ReactNode {
   const numCategories = useSelector((state) => state.board.categories.length);
   const categoryIndex = useSelector((state) => state.board.categoryIndex);
   return (
-    <div
-      className="grid gap-1 pt-1 h-fit"
-      style={{
-        gridTemplateColumns: `repeat(${Math.ceil(numCategories / 2)}, auto)`,
-      }}
-    >
+    <div className="flex gap-[3px]">
       {Array.from({ length: numCategories }, (_, i) => (
         <div
           key={i}
+          // In pixels, as rems round to different shapes.
           className={classNames(
-            "size-1.5 rounded-full",
+            "size-[6px] rounded-full",
             i === categoryIndex
               ? "bg-primary"
               : i < categoryIndex
@@ -189,9 +185,10 @@ function ReviewPhase(): ReactNode {
       <Header
         center={<Letter />}
         right={
-          <div className="flex gap-2">
-            <Countdown redFrom={10} />
+          // Stacked, as side by side they don't fit next to the letter on small phones.
+          <div className="flex flex-col items-end gap-1">
             <ReviewProgress />
+            <Countdown redFrom={10} />
           </div>
         }
       />
