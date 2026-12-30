@@ -313,6 +313,7 @@ function ReadyButton({
 
 function WritePhase(): ReactNode {
   const numCategories = useSelector((state) => state.board.categories.length);
+  const round = useSelector((state) => state.board.round);
   return (
     <>
       <Header center={<Letter />} right={<Countdown redFrom={10} />} />
@@ -320,7 +321,13 @@ function WritePhase(): ReactNode {
         {Array(numCategories)
           .fill(null)
           .map((_, categoryIndex) => (
-            <AnswerInput key={categoryIndex} categoryIndex={categoryIndex} />
+            // With the round, so that the inputs don't keep the previous round's
+            // answers, if we go from one write phase to the next without a render
+            // in between.
+            <AnswerInput
+              key={`${round}-${categoryIndex}`}
+              categoryIndex={categoryIndex}
+            />
           ))}
       </div>
     </>
