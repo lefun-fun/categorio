@@ -429,7 +429,8 @@ test("maxPoints", () => {
   expect(check("Crazy Cool Cat")).toBe(2);
   expect(check("Coca-Cola")).toBe(2);
   expect(check("C'est cool")).toBe(2);
-  expect(check("Cycling Comething lots of letters")).toBe(1);
+  expect(check("Coca Cola Light")).toBe(2);
+  expect(check("Car in the street")).toBe(1);
   expect(check("Écureuil énervé", "E")).toBe(2);
   // Players flag answers that do not start with the letter.
   expect(check("Store")).toBe(1);

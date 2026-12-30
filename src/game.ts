@@ -196,7 +196,7 @@ export type AnswerArgs = {
   categoryIndex: number;
 };
 
-// The points an answer is worth before flags: 2 for two words or more that all start
+// The points an answer is worth before flags: 2 when at least two of its words start
 // with the letter, 0 for a duplicate.
 export function maxPoints(args: AnswerArgs): number {
   const { board, userId, categoryIndex } = args;
@@ -208,7 +208,7 @@ export function maxPoints(args: AnswerArgs): number {
     return 0;
   }
   const l = board.letter.toLowerCase();
-  return words.length >= 2 && words.every((w) => w.startsWith(l)) ? 2 : 1;
+  return words.filter((w) => w.startsWith(l)).length >= 2 ? 2 : 1;
 }
 
 // The points the writer of an answer, and each other player, give it. Without a
