@@ -304,6 +304,14 @@ export function flagProgress(args: AnswerArgs): { zero: number; one: number } {
   return { zero: numZeros / majoritySize, one: numOnes / majoritySize };
 }
 
+// Whether a player wrote something, not only spaces or punctuation.
+export const hasAnswer = ({
+  board,
+  userId,
+  categoryIndex,
+}: AnswerArgs): boolean =>
+  answerKey(board.answers[categoryIndex][userId], board.language) !== "";
+
 // Whether another player gave the same answer for the same category.
 export function isDuplicateAnswer({
   board,
@@ -373,9 +381,24 @@ const restartReviewTimer = (board: B, ts: number): void => {
   }
 };
 
-// Wait for a first player to be ready, unless there is nothing to vote on.
-function startCategoryReview(board: B, ts: number, _: SideEffects): void {
-  const { userIds, categoryIndex } = board;
+// Skip the categories without answers, and end the review after the last one. Then
+// wait for a first player to be ready, unless there is nothing to vote on.
+function startCategoryReview(
+  board: B,
+  categoryIndex: number,
+  ts: number,
+  _: SideEffects,
+): void {
+  const { userIds, categories } = board;
+  if (categoryIndex === categories.length) {
+    endReview(board, ts, _);
+    return;
+  }
+  if (!userIds.some((userId) => hasAnswer({ board, userId, categoryIndex }))) {
+    startCategoryReview(board, categoryIndex + 1, ts, _);
+    return;
+  }
+  board.categoryIndex = categoryIndex;
   board.reviewDeadline = null;
   if (userIds.some((userId) => canScore({ board, userId, categoryIndex }))) {
     board.phaseEndsAt = null;
@@ -390,7 +413,6 @@ const endWrite: BM<EndWritePayload> = {
       return;
     }
     board.phase = "review";
-    board.categoryIndex = 0;
 
     const { userIds, categories } = board;
 
@@ -407,7 +429,7 @@ const endWrite: BM<EndWritePayload> = {
       Object.fromEntries(userIds.map((userId) => [userId, {}])),
     );
 
-    startCategoryReview(board, ts, _);
+    startCategoryReview(board, 0, ts, _);
   },
 };
 
@@ -476,15 +498,9 @@ function endReview(board: B, ts: number, _: SideEffects): void {
   );
 }
 
-// Move on to the next category, or to the leaderboard after the last one.
 function nextCategory(board: B, ts: number, _: SideEffects): void {
   board.isReady = notReady(board.userIds);
-  if (board.categoryIndex < board.categories.length - 1) {
-    board.categoryIndex++;
-    startCategoryReview(board, ts, _);
-  } else {
-    endReview(board, ts, _);
-  }
+  startCategoryReview(board, board.categoryIndex + 1, ts, _);
 }
 
 const ready: PM<"ready"> = {

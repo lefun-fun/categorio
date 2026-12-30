@@ -101,12 +101,12 @@ test("write, review and flag", () => {
 });
 
 const reviewEverything = (match: MatchTester<GS, G>): void => {
-  const { userIds, categories } = match.board;
-  categories.forEach((_, categoryIndex) => {
+  while (match.board.phase === "review") {
+    const { userIds, categoryIndex } = match.board;
     for (const userId of userIds) {
       match.makeMove(userId, "ready", { categoryIndex, isReady: true });
     }
-  });
+  }
 };
 
 test("flagging a 2-point answer gives it 0, then 1, then removes the flag", () => {
@@ -133,6 +133,8 @@ test("review timer", () => {
   const duration = match.board.reviewDuration;
 
   match.makeMove(p0, "write", { categoryIndex: 0, answer: "Anything" });
+  match.makeMove(p0, "write", { categoryIndex: 1, answer: "Duplicate" });
+  match.makeMove(p1, "write", { categoryIndex: 1, answer: "Duplicate" });
   match.fastForward(match.board.writeDuration);
 
   // The timer starts when a first player is ready, not with a flag change.
@@ -160,11 +162,9 @@ test("review timer", () => {
 
   // Without an answer that can score, a category ends quickly, without anyone
   // being ready.
-  for (let i = 1; i < match.board.categories.length; i++) {
-    match.fastForward(match.board.quickReviewDuration - 1);
-    expect(match.board.categoryIndex).toBe(i);
-    match.fastForward(1);
-  }
+  match.fastForward(match.board.quickReviewDuration - 1);
+  expect(match.board.categoryIndex).toBe(1);
+  match.fastForward(1);
   expect(match.board.phase).toBe("leaderboard");
   expect(match.board.points).toEqual([{ [p0]: 0, [p1]: 0 }]);
 });
@@ -186,9 +186,29 @@ test("no one can stall a review", () => {
     match.makeMove(p1, "flag", { categoryIndex: 0, writerId: p0 });
   }
   match.fastForward(maxReviewDuration - elapsed - 1);
-  expect(match.board.categoryIndex).toBe(0);
+  expect(match.board.phase).toBe("review");
   match.fastForward(1);
+  expect(match.board.phase).toBe("leaderboard");
+});
+
+test("the review skips the categories without answers", () => {
+  const match = new MatchTester<GS, G>({ game, numPlayers: 2 });
+  const [p0, p1] = match.board.userIds;
+
+  match.makeMove(p0, "write", { categoryIndex: 1, answer: "Anything" });
+  match.makeMove(p1, "write", { categoryIndex: 2, answer: " ... " });
+  match.fastForward(match.board.writeDuration);
   expect(match.board.categoryIndex).toBe(1);
+
+  match.makeMove(p0, "ready", { categoryIndex: 1, isReady: true });
+  match.makeMove(p1, "ready", { categoryIndex: 1, isReady: true });
+  expect(match.board.phase).toBe("leaderboard");
+});
+
+test("a round without answers goes straight to the leaderboard", () => {
+  const match = new MatchTester<GS, G>({ game, numPlayers: 2 });
+  match.fastForward(match.board.writeDuration);
+  expect(match.board.phase).toBe("leaderboard");
 });
 
 test("malformed moves", () => {
@@ -231,6 +251,7 @@ test("malformed moves", () => {
 test("a stale endWrite does nothing", () => {
   const match = new MatchTester<GS, G>({ game, numPlayers: 1 });
   const [p0] = match.board.userIds;
+  fillAnswers(match, p0, ["Anything", "Anything else"]);
   match.fastForward(match.board.writeDuration);
   match.makeMove(p0, "ready", { categoryIndex: 0, isReady: true });
   expect(match.board.categoryIndex).toBe(1);
