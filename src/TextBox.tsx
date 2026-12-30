@@ -7,7 +7,6 @@ export default function TextBox({
   readOnly = false,
   strikeThrough,
   faded = false,
-  emphasis = false,
   onChange,
   maxLength,
   captionNote,
@@ -21,7 +20,6 @@ export default function TextBox({
   readOnly?: boolean;
   strikeThrough: boolean;
   faded?: boolean;
-  emphasis?: boolean;
   onChange?: (text: string) => void;
   maxLength?: number;
   // Shown after the caption, when it is on top.
@@ -55,12 +53,11 @@ export default function TextBox({
             : // Where the input's text goes, a little below the middle.
               "top-1/2 -translate-y-1/2 mt-px inset-x-px px-3.5 font-light",
           focused ? "text-primary" : "text-neutral-700",
-          emphasis && "font-medium",
         )}
       >
         {caption}
         {captionOnTop && captionNote && (
-          <span className="font-normal text-neutral-500">
+          <span className="text-neutral-500">
             {" · "}
             {captionNote}
           </span>

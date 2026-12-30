@@ -3,7 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import classNames from "classnames";
-import { ElementType, ReactNode, useState } from "react";
+import { ElementType, Fragment, ReactNode, useState } from "react";
 
 import { UserId } from "@lefun/core";
 import {
@@ -16,11 +16,10 @@ import {
 
 import { Flag } from "./Flag";
 import {
+  answerWriters,
   canScore,
   flagProgress,
-  hasAnswer,
   isAlreadyScored,
-  isDuplicateAnswer,
   matchHasEnded,
   MAX_ANSWER_LENGTH,
   maxPoints,
@@ -34,6 +33,7 @@ import {
   useSelector,
   useSelectorShallow,
 } from "./hooks";
+import { reviewOrder } from "./review";
 import TextBox from "./TextBox";
 import { useFonts } from "./useFonts";
 
@@ -177,13 +177,11 @@ function AnswerInput({ categoryIndex }: { categoryIndex: number }): ReactNode {
 
 function ReviewPhase(): ReactNode {
   const categoryIndex = useSelector((state) => state.board.categoryIndex);
-  const writerIds = useSelectorShallow((state) =>
-    state.board.userIds.filter((userId) =>
-      hasAnswer({ board: state.board, userId, categoryIndex }),
-    ),
-  );
   const category = useSelector(
     (state) => state.board.categories[categoryIndex],
+  );
+  const firstWriterIds = useSelectorShallow((state) =>
+    reviewOrder(state.board, categoryIndex),
   );
   const makeMove = useMakeMove();
   return (
@@ -201,8 +199,8 @@ function ReviewPhase(): ReactNode {
         {category}
       </div>
       <div className="flex-1 flex flex-col p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
-        {writerIds.map((userId: UserId) => (
-          <ReviewPlayer key={userId} userId={userId} />
+        {firstWriterIds.map((userId) => (
+          <ReviewAnswer key={userId} firstWriterId={userId} />
         ))}
       </div>
       <ReadyButton
@@ -387,9 +385,33 @@ function WritePhase(): ReactNode {
   );
 }
 
-function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
-  const username = useUsername(userId);
+function ReviewAnswer({ firstWriterId }: { firstWriterId: UserId }): ReactNode {
+  const categoryIndex = useSelector((state) => state.board.categoryIndex);
+  const writerIds = useSelectorShallow((state) =>
+    answerWriters({ board: state.board, userId: firstWriterId, categoryIndex }),
+  );
+  return writerIds.length === 1 ? (
+    <ReviewPlayer userId={firstWriterId} />
+  ) : (
+    <ReviewDuplicate writerIds={writerIds} />
+  );
+}
+
+// Yours bolder.
+function Usernames({ userIds }: { userIds: UserId[] }): ReactNode {
+  const usernames = useUsernames();
   const myUserId = useMyUserId();
+  return userIds.map((userId, i) => (
+    <Fragment key={userId}>
+      {i > 0 && ", "}
+      <span className={classNames(userId === myUserId && "font-medium")}>
+        {usernames[userId]}
+      </span>
+    </Fragment>
+  ));
+}
+
+function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
   const isPlayer = useIsPlayer();
   const categoryIndex = useSelector((state) => state.board.categoryIndex);
   const answer = useSelector(
@@ -400,9 +422,6 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
   );
   const alreadyScored = useSelector((state) =>
     isAlreadyScored({ board: state.board, userId, categoryIndex }),
-  );
-  const isDuplicate = useSelector((state) =>
-    isDuplicateAnswer({ board: state.board, userId, categoryIndex }),
   );
   const max = useSelector((state) =>
     maxPoints({ board: state.board, userId, categoryIndex }),
@@ -423,19 +442,12 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
     <div className="flex items-center gap-2">
       <div className="flex-1">
         <TextBox
-          caption={username || ""}
+          caption={<Usernames userIds={[userId]} />}
           text={answer}
           readOnly={true}
           strikeThrough={numPoints === 0}
           faded={!answerCanScore}
-          emphasis={userId === myUserId}
-          captionNote={
-            isDuplicate ? (
-              <Trans>duplicate</Trans>
-            ) : (
-              alreadyScored && <Trans>already scored</Trans>
-            )
-          }
+          captionNote={alreadyScored && <Trans>already scored</Trans>}
           end={
             answerCanScore ? (
               <span
@@ -470,6 +482,28 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
       <div className="w-6">
         {canFlag && <Flag categoryIndex={categoryIndex} writerId={userId} />}
       </div>
+    </div>
+  );
+}
+
+function ReviewDuplicate({ writerIds }: { writerIds: UserId[] }): ReactNode {
+  // The first writer's, as the others only differ in ways that don't count.
+  const answer = useSelector(
+    (state) => state.board.answers[state.board.categoryIndex][writerIds[0]],
+  );
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flex-1">
+        <TextBox
+          caption={<Usernames userIds={writerIds} />}
+          text={answer}
+          readOnly={true}
+          strikeThrough={true}
+          faded={true}
+          captionNote={<Trans>duplicate</Trans>}
+        />
+      </div>
+      <div className="w-6" />
     </div>
   );
 }

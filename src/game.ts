@@ -312,22 +312,26 @@ export const hasAnswer = ({
 }: AnswerArgs): boolean =>
   answerKey(board.answers[categoryIndex][userId], board.language) !== "";
 
-// Whether another player gave the same answer for the same category.
-export function isDuplicateAnswer({
+// The players who gave the same answer as a player, them included, in player order.
+// Only them when they gave no answer.
+export function answerWriters({
   board,
   userId,
   categoryIndex,
-}: AnswerArgs): boolean {
+}: AnswerArgs): UserId[] {
   const answersByUser = board.answers[categoryIndex];
   const answer = answerKey(answersByUser[userId], board.language);
   if (!answer) {
-    return false;
+    return [userId];
   }
-  return Object.entries(answersByUser).some(
-    ([otherId, other]) =>
-      otherId !== userId && answerKey(other, board.language) === answer,
+  return board.userIds.filter(
+    (id) => answerKey(answersByUser[id], board.language) === answer,
   );
 }
+
+// Whether another player gave the same answer for the same category.
+export const isDuplicateAnswer = (args: AnswerArgs): boolean =>
+  answerWriters(args).length > 1;
 
 const write: PM<"write"> = {
   canDo({ board, payload }) {

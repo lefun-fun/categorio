@@ -4,6 +4,7 @@ import { MatchTester } from "@lefun/game";
 
 import {
   AnswerArgs,
+  answerWriters,
   canScore,
   flagProgress,
   G,
@@ -385,7 +386,7 @@ const answerBoard = (
   userIds: Object.keys(answers),
 });
 
-test("isDuplicateAnswer", () => {
+test("isDuplicateAnswer and answerWriters", () => {
   const board = answerBoard({
     a: "Apple",
     b: " apple ",
@@ -401,6 +402,13 @@ test("isDuplicateAnswer", () => {
   expect(check("c")).toBe(false);
   // Empty answers are never duplicates.
   expect(check("d")).toBe(false);
+
+  const writers = (userId: string): string[] =>
+    answerWriters({ board, userId, categoryIndex: 0 });
+  expect(writers("a")).toEqual(["a", "b"]);
+  expect(writers("b")).toEqual(["a", "b"]);
+  expect(writers("c")).toEqual(["c"]);
+  expect(writers("d")).toEqual(["d"]);
 
   const isDuplicate = (
     a: string,
@@ -516,7 +524,11 @@ test.each([
     });
     const board = {
       language: "en_US" as const,
-      answers: [{ writer: answer }],
+      answers: [
+        Object.fromEntries(
+          userIds.map((id) => [id, id === "writer" ? answer : ""]),
+        ),
+      ],
       letter: C,
       flags: [{ writer: flags }],
       userIds,
