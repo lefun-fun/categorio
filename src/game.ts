@@ -18,6 +18,7 @@ const NUM_CATEGORIES = 3;
 // const NUM_CATEGORIES = 10;
 const LEADERBOARD_DURATION = 10 * 1000;
 const REVIEW_DURATION = 20 * 1000;
+const MAX_REVIEW_DURATION = 120 * 1000;
 const QUICK_REVIEW_DURATION = 5 * 1000;
 const NUM_ROUNDS = 3;
 
@@ -45,8 +46,10 @@ export type B = {
   writeDuration: number;
   leaderboardDuration: number;
   // Once a first player is ready, a category's review ends after `reviewDuration`
-  // without a flag change.
+  // without a flag change, and at the latest after `maxReviewDuration`, so that no
+  // one can stall it.
   reviewDuration: number;
+  maxReviewDuration: number;
   // The review of a category where no answer can score.
   quickReviewDuration: number;
 
@@ -63,6 +66,9 @@ export type B = {
   letter: string;
   // When the current phase ends, as a timestamp in milliseconds, if it has a timer.
   phaseEndsAt: number | null;
+  // The latest the review of the current category can end, once a first player is
+  // ready.
+  reviewDeadline: number | null;
   // Who is ready to move on from the category being reviewed, or from the
   // leaderboard.
   isReady: Record<UserId, boolean>;
@@ -356,14 +362,18 @@ const startReviewTimer = (
 };
 
 const restartReviewTimer = (board: B, ts: number): void => {
-  if (board.phaseEndsAt !== null) {
-    board.phaseEndsAt = ts + board.reviewDuration;
+  if (board.reviewDeadline !== null) {
+    board.phaseEndsAt = Math.min(
+      ts + board.reviewDuration,
+      board.reviewDeadline,
+    );
   }
 };
 
 // Wait for a first player to be ready, unless there is nothing to vote on.
 function startCategoryReview(board: B, ts: number, _: SideEffects): void {
   const { userIds, categoryIndex } = board;
+  board.reviewDeadline = null;
   if (userIds.some((userId) => canScore({ board, userId, categoryIndex }))) {
     board.phaseEndsAt = null;
   } else {
@@ -489,6 +499,7 @@ const ready: PM<"ready"> = {
       nextCategory(board, ts, _);
     } else if (payload.isReady && board.phaseEndsAt === null) {
       // The first player to be ready starts the timer.
+      board.reviewDeadline = ts + board.maxReviewDuration;
       startReviewTimer(board, ts, _, board.reviewDuration);
     }
   },
@@ -603,6 +614,7 @@ const game = {
       writeDuration: WRITE_DURATION,
       leaderboardDuration: LEADERBOARD_DURATION,
       reviewDuration: REVIEW_DURATION,
+      maxReviewDuration: MAX_REVIEW_DURATION,
       quickReviewDuration: QUICK_REVIEW_DURATION,
       round: 0,
       categoryIndex: 0,
@@ -612,6 +624,7 @@ const game = {
       letter: letters[0],
       phase: "write" as const,
       phaseEndsAt: null,
+      reviewDeadline: null,
       isReady: notReady(players),
       points: [],
     };

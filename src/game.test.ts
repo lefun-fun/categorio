@@ -168,6 +168,28 @@ test("review timer", () => {
   expect(match.board.points).toEqual([{ [p0]: 0, [p1]: 0 }]);
 });
 
+test("no one can stall a review", () => {
+  const match = new MatchTester<GS, G>({ game, numPlayers: 2 });
+  const [p0, p1] = match.board.userIds;
+  const { reviewDuration, maxReviewDuration } = match.board;
+
+  match.makeMove(p0, "write", { categoryIndex: 0, answer: "Anything" });
+  match.fastForward(match.board.writeDuration);
+  match.makeMove(p0, "ready", { categoryIndex: 0, isReady: true });
+
+  // p1 keeps changing a flag, without being ready.
+  let elapsed = 0;
+  while (elapsed + reviewDuration - 1 < maxReviewDuration) {
+    match.fastForward(reviewDuration - 1);
+    elapsed += reviewDuration - 1;
+    match.makeMove(p1, "flag", { categoryIndex: 0, writerId: p0 });
+  }
+  match.fastForward(maxReviewDuration - elapsed - 1);
+  expect(match.board.categoryIndex).toBe(0);
+  match.fastForward(1);
+  expect(match.board.categoryIndex).toBe(1);
+});
+
 test("malformed moves", () => {
   const match = new MatchTester<GS, G>({ game, numPlayers: 2 });
   const [p0] = match.board.userIds;
