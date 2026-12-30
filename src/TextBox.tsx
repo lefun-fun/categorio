@@ -49,7 +49,7 @@ export default function TextBox({
         className={classNames(
           "absolute truncate",
           captionOnTop
-            ? "-top-2 left-2 max-w-[calc(100%-1rem)] bg-white text-xs px-0.5"
+            ? "-top-2 left-2 max-w-[calc(100%-1rem)] bg-board text-xs px-0.5"
             : // Where the input's text goes, a little below the middle.
               "top-1/2 -translate-y-1/2 mt-px inset-x-px px-3.5 font-light",
           focused ? "text-primary" : "text-neutral-700",

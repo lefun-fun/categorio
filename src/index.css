@@ -6,6 +6,7 @@
 @theme {
   --text-xxs: 0.675rem;
   --color-primary: #e00094;
+  --color-board: var(--color-neutral-50);
   --spacing-vmd: 740px;
 }
 
