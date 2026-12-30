@@ -81,7 +81,7 @@ export default function TextBox({
           maxLength={maxLength}
           className={classNames(
             boxClassName,
-            "focus:caret-primary focus:outline-primary",
+            "focus:caret-primary focus:outline-2 focus:outline-primary",
           )}
           value={text}
           onChange={(e) => onChange?.(e.target.value)}
