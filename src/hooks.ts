@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 
-import { makeUseMakeMove, makeUseSelector } from "@lefun/ui";
+import {
+  makeUseMakeMove,
+  makeUseSelector,
+  makeUseSelectorShallow,
+} from "@lefun/ui";
 
 import { G, GS } from "./game";
 
 export const useSelector = makeUseSelector<GS>();
+export const useSelectorShallow = makeUseSelectorShallow<GS>();
 export const useMakeMove = makeUseMakeMove<G>();
 
 // The number of seconds left until `endsAt`.

@@ -17,6 +17,7 @@ import { Flag } from "./Flag";
 import {
   canScore,
   flagProgress,
+  hasAnswer,
   isAlreadyScored,
   isDuplicateAnswer,
   MAX_ANSWER_LENGTH,
@@ -25,7 +26,12 @@ import {
   points,
   totalPoints,
 } from "./game";
-import { useMakeMove, useSecondsLeft, useSelector } from "./hooks";
+import {
+  useMakeMove,
+  useSecondsLeft,
+  useSelector,
+  useSelectorShallow,
+} from "./hooks";
 import TextBox from "./TextBox";
 import { useFonts } from "./useFonts";
 
@@ -161,8 +167,12 @@ function AnswerInput({ categoryIndex }: { categoryIndex: number }): ReactNode {
 }
 
 function ReviewPhase(): ReactNode {
-  const userIds = useSelector((state) => state.board.userIds);
   const categoryIndex = useSelector((state) => state.board.categoryIndex);
+  const writerIds = useSelectorShallow((state) =>
+    state.board.userIds.filter((userId) =>
+      hasAnswer({ board: state.board, userId, categoryIndex }),
+    ),
+  );
   const category = useSelector(
     (state) => state.board.categories[categoryIndex],
   );
@@ -180,7 +190,7 @@ function ReviewPhase(): ReactNode {
       />
       <div className="flex justify-center">{category}</div>
       <div className="flex-1 flex flex-col p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
-        {userIds.map((userId: UserId) => (
+        {writerIds.map((userId: UserId) => (
           <ReviewPlayer key={userId} userId={userId} />
         ))}
       </div>
@@ -372,7 +382,7 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
         <TextBox
           caption={username || ""}
           text={answer}
-          strikeThrough={answer.trim() !== "" && numPoints === 0}
+          strikeThrough={numPoints === 0}
           faded={!answerCanScore}
           readOnly={true}
           captionAlwaysOnTop={true}
