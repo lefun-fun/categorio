@@ -6,7 +6,12 @@ import classNames from "classnames";
 import { ElementType, ReactNode, useState } from "react";
 
 import { UserId } from "@lefun/core";
-import { useIsPlayer, useMyUserId, useUsername } from "@lefun/ui";
+import {
+  useIsPlayer,
+  useMyUserId,
+  useToClientTime,
+  useUsername,
+} from "@lefun/ui";
 
 import { Flag } from "./Flag";
 import {
@@ -81,7 +86,10 @@ function Letter(): ReactNode {
 // Red for the last `redFrom` seconds.
 function Countdown({ redFrom }: { redFrom?: number }): ReactNode {
   const phaseEndsAt = useSelector((state) => state.board.phaseEndsAt);
-  const secondsLeft = useSecondsLeft(phaseEndsAt);
+  const toClientTime = useToClientTime();
+  const secondsLeft = useSecondsLeft(
+    phaseEndsAt === null ? null : toClientTime(phaseEndsAt),
+  );
   return (
     <div
       className={classNames(
