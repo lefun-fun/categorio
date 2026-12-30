@@ -11,6 +11,7 @@ import {
   GS,
   isAlreadyScored,
   isDuplicateAnswer,
+  Language,
   LANGUAGES,
   LETTERS,
   MAX_ANSWER_LENGTH,
@@ -305,6 +306,7 @@ test("rounds", () => {
 
 test("an answer only scores once per player", () => {
   const board: AnswerArgs["board"] = {
+    language: "en_US",
     answers: ["Carnival", " carnival ", "Coca Cola", "coca cola", "", ""].map(
       (answer) => ({ a: answer }),
     ),
@@ -350,8 +352,12 @@ test.each(LANGUAGES)("letters for %s", (language) => {
 // A board with one category.
 const answerBoard = (
   answers: Record<string, string>,
-  letter = "C",
+  {
+    letter = "C",
+    language = "en_US",
+  }: { letter?: string; language?: Language } = {},
 ): AnswerArgs["board"] => ({
+  language,
   answers: [answers],
   letter,
   flags: [{}],
@@ -375,9 +381,13 @@ test("isDuplicateAnswer", () => {
   // Empty answers are never duplicates.
   expect(check("d")).toBe(false);
 
-  const isDuplicate = (a: string, b: string): boolean =>
+  const isDuplicate = (
+    a: string,
+    b: string,
+    language: Language = "en_US",
+  ): boolean =>
     isDuplicateAnswer({
-      board: answerBoard({ a, b }),
+      board: answerBoard({ a, b }, { language }),
       userId: "a",
       categoryIndex: 0,
     });
@@ -386,10 +396,21 @@ test("isDuplicateAnswer", () => {
   expect(isDuplicate("CocaCola", "Coca Cola")).toBe(true);
   expect(isDuplicate("Ice cream", "Icecream")).toBe(true);
   expect(isDuplicate("Jus d’orange", "jus d'orange")).toBe(true);
+  expect(isDuplicate("Jus d´orange", "jus d'orange")).toBe(true);
   expect(isDuplicate("Œuf", "oeuf")).toBe(true);
   expect(isDuplicate("Москва", "москва")).toBe(true);
   expect(isDuplicate("Москва", "Минск")).toBe(false);
   expect(isDuplicate("?!", "...")).toBe(false);
+
+  // Leading articles don't count.
+  expect(isDuplicate("The Beatles", "Beatles", "en_US")).toBe(true);
+  expect(isDuplicate("An apple", "apple", "en_US")).toBe(true);
+  // An article alone stays, rather than leaving an empty answer.
+  expect(isDuplicate("The", "the", "en_US")).toBe(true);
+  expect(isDuplicate("Le lion", "Lion", "fr_CA")).toBe(true);
+  expect(isDuplicate("L’ours", "ours", "fr_CA")).toBe(true);
+  expect(isDuplicate("Les", "les", "fr_CA")).toBe(true);
+  expect(isDuplicate("Le lion", "Lion", "en_US")).toBe(false);
 });
 
 const C = "C";
@@ -397,7 +418,7 @@ const C = "C";
 test("maxPoints", () => {
   const check = (answer: string, letter = C): number =>
     maxPoints({
-      board: answerBoard({ a: answer }, letter),
+      board: answerBoard({ a: answer }, { letter }),
       userId: "a",
       categoryIndex: 0,
     });
@@ -415,6 +436,20 @@ test("maxPoints", () => {
   expect(check("")).toBe(0);
   expect(check("  ")).toBe(0);
   expect(check("...")).toBe(0);
+  // Leading articles don't count.
+  expect(check("The Big Bang", "B")).toBe(2);
+  // An article alone stays, rather than leaving an empty answer worth nothing.
+  expect(check("The", "T")).toBe(1);
+  const checkFr = (answer: string, letter: string): number =>
+    maxPoints({
+      board: answerBoard({ a: answer }, { letter, language: "fr_CA" }),
+      userId: "a",
+      categoryIndex: 0,
+    });
+  expect(checkFr("Le Lion", "L")).toBe(1);
+  expect(checkFr("La Lune", "L")).toBe(1);
+  expect(checkFr("L'Ours Orange", "O")).toBe(2);
+  expect(checkFr("C'est cool", "C")).toBe(2);
 
   // Duplicates are worth nothing.
   const board = answerBoard({ a: "Carnival", b: "Carnaval", c: "carnaval" });
@@ -458,6 +493,7 @@ test.each([
       }
     });
     const board = {
+      language: "en_US" as const,
       answers: [{ writer: answer }],
       letter: C,
       flags: [{ writer: flags }],

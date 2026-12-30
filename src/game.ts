@@ -39,6 +39,7 @@ export type Phase = "write" | "review" | "leaderboard";
 export type B = {
   // How the match is set up. In the board rather than read from the constants, so
   // that changing these doesn't break the matches in progress.
+  language: Language;
   // The categories, common to every round.
   categories: string[];
   numRounds: number;
@@ -150,27 +151,47 @@ type SideEffects = MoveSideEffects<PMT, BMT, PS>;
 
 const sum = (numbers: number[]): number => numbers.reduce((a, b) => a + b, 0);
 
-// Without accents, case, punctuation or extra spaces, but keeping the letters of every
-// alphabet. Apostrophes join words ("C'est" is one word), other punctuation
-// separates them ("Coca-Cola" is two).
-const normalize = (answer: string): string =>
-  answer
+// What each language also ignores in an answer, once `normalize` made it lowercase,
+// without accents, and with its words separated by single spaces, but still with its
+// apostrophes. A leading article goes only when a word follows it.
+const NORMALIZE: Record<Language, (answer: string) => string> = {
+  en_US: (answer) => answer.replace(/^(the|an?) (?=.)/, ""),
+  fr_CA: (answer) => answer.replace(/^((les?|la|une?|des) |l')(?=.)/, ""),
+};
+
+// The words of an answer, separated by single spaces.
+function normalize(answer: string, language: Language): string {
+  const words = answer
+    // Without accents: "é" becomes "e" followed by a combining accent, removed.
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
+    // Ligatures don't decompose.
     .replace(/œ/g, "oe")
     .replace(/æ/g, "ae")
-    .replace(/['‘’ʼ]/g, "")
-    .replace(/[\p{P}\p{S}]/gu, " ")
+    // The apostrophes of every keyboard.
+    .replace(/[‘’ʼ´`]/g, "'")
+    // Other punctuation and symbols separate words: "Coca-Cola" is two. Letters of
+    // every alphabet stay.
+    .replace(/(?!')[\p{P}\p{S}]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
+  return (
+    NORMALIZE[language](words)
+      // Apostrophes join words: "C'est" is one.
+      .replace(/'/g, "")
+      // For an apostrophe that was a word of its own.
+      .replace(/\s+/g, " ")
+      .trim()
+  );
+}
 
 // To compare answers, also without spaces: "Ice cream" is "Icecream".
-const answerKey = (answer: string): string =>
-  normalize(answer).replace(/ /g, "");
+const answerKey = (answer: string, language: Language): string =>
+  normalize(answer, language).replace(/ /g, "");
 
 export type AnswerArgs = {
-  board: Pick<B, "answers" | "letter" | "flags" | "userIds">;
+  board: Pick<B, "language" | "answers" | "letter" | "flags" | "userIds">;
   userId: UserId;
   categoryIndex: number;
 };
@@ -179,11 +200,14 @@ export type AnswerArgs = {
 // with the letter, 0 for a duplicate.
 export function maxPoints(args: AnswerArgs): number {
   const { board, userId, categoryIndex } = args;
-  const words = normalize(board.answers[categoryIndex][userId]).split(" ");
+  const words = normalize(
+    board.answers[categoryIndex][userId],
+    board.language,
+  ).split(" ");
   if (!words[0] || isDuplicateAnswer(args)) {
     return 0;
   }
-  const l = normalize(board.letter);
+  const l = board.letter.toLowerCase();
   return words.length >= 2 && words.every((w) => w.startsWith(l)) ? 2 : 1;
 }
 
@@ -219,13 +243,16 @@ export function points(args: AnswerArgs): number {
 // The most the same answer from the same player scored in a previous category.
 function earlierPoints(args: AnswerArgs): number {
   const { board, userId, categoryIndex } = args;
-  const answer = answerKey(board.answers[categoryIndex][userId]);
+  const answer = answerKey(
+    board.answers[categoryIndex][userId],
+    board.language,
+  );
   return Math.max(
     0,
     ...board.answers
       .slice(0, categoryIndex)
       .map((answersByUser, i) =>
-        answerKey(answersByUser[userId]) === answer
+        answerKey(answersByUser[userId], board.language) === answer
           ? points({ board, userId, categoryIndex: i })
           : 0,
       ),
@@ -250,7 +277,7 @@ export function roundPoints(
 ): number {
   const best = new Map<string, number>();
   board.answers.forEach((answersByUser, categoryIndex) => {
-    const answer = answerKey(answersByUser[userId]);
+    const answer = answerKey(answersByUser[userId], board.language);
     const numPoints = points({ board, userId, categoryIndex });
     best.set(answer, Math.max(best.get(answer) ?? 0, numPoints));
   });
@@ -284,12 +311,13 @@ export function isDuplicateAnswer({
   categoryIndex,
 }: AnswerArgs): boolean {
   const answersByUser = board.answers[categoryIndex];
-  const answer = answerKey(answersByUser[userId]);
+  const answer = answerKey(answersByUser[userId], board.language);
   if (!answer) {
     return false;
   }
   return Object.entries(answersByUser).some(
-    ([otherId, other]) => otherId !== userId && answerKey(other) === answer,
+    ([otherId, other]) =>
+      otherId !== userId && answerKey(other, board.language) === answer,
   );
 }
 
@@ -584,6 +612,7 @@ const game = {
     const letters = random.sample(LETTERS[language], { size: NUM_ROUNDS });
 
     const board: B = {
+      language,
       categories: random.sample(CATEGORIES[language], { size: NUM_CATEGORIES }),
       numRounds: NUM_ROUNDS,
       writeDuration: WRITE_DURATION,
