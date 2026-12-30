@@ -445,7 +445,8 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
           caption={<Usernames userIds={[userId]} />}
           text={answer}
           readOnly={true}
-          strikeThrough={numPoints === 0}
+          // Crossed out when the votes give it 0 points, as on paper.
+          strikeThrough={answerCanScore && numPoints === 0}
           faded={!answerCanScore}
           end={
             answerCanScore ? (
@@ -506,7 +507,6 @@ function ReviewDuplicate({ writerIds }: { writerIds: UserId[] }): ReactNode {
           caption={<Usernames userIds={writerIds} />}
           text={answer}
           readOnly={true}
-          strikeThrough={true}
           faded={true}
           end={
             <ReviewNote>
