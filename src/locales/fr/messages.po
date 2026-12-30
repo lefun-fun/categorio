@@ -16,17 +16,17 @@ msgstr ""
 #. js-lingui-explicit-id
 #: lefun
 msgid "lefun.name"
-msgstr "Roule"
+msgstr "Categorio"
 
 #. js-lingui-explicit-id
 #: lefun
 msgid "lefun.tagline"
-msgstr "Le jeu template"
+msgstr "Une lettre, dix catégories"
 
 #. js-lingui-explicit-id
 #: lefun
 msgid "lefun.aka"
-msgstr "LeFun.fun"
+msgstr "Petit bac, Scattergories"
 
 #. js-lingui-explicit-id
 #: lefun
@@ -36,7 +36,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: lefun
 msgid "lefun.description"
-msgstr "Ce jeu n'est qu'un template."
+msgstr "Une lettre, dix catégories, et le temps file ! Pour chaque catégorie, trouvez une réponse qui commence par la lettre, puis révisez ensemble les réponses de tout le monde. Seules les réponses originales comptent : les grands esprits se rencontrent, mais ne marquent pas de points. Trouverez-vous le mot auquel personne d'autre n'a pensé ?"
 
 #. js-lingui-explicit-id
 #: lefun

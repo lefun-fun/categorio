@@ -16,17 +16,17 @@ msgstr ""
 #. js-lingui-explicit-id
 #: lefun
 msgid "lefun.name"
-msgstr "Roll"
+msgstr "Categorio"
 
 #. js-lingui-explicit-id
 #: lefun
 msgid "lefun.tagline"
-msgstr "The template game"
+msgstr "One letter, ten categories"
 
 #. js-lingui-explicit-id
 #: lefun
 msgid "lefun.aka"
-msgstr "LeFun.fun"
+msgstr "Scattergories"
 
 #. js-lingui-explicit-id
 #: lefun
@@ -36,7 +36,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: lefun
 msgid "lefun.description"
-msgstr "This game is merely a template game."
+msgstr "One letter, ten categories, and the clock is ticking! Find an answer starting with the letter for each category, then review everyone's answers together. Only original answers score: great minds think alike, but they don't get the points. Will you find the word nobody else thought of?"
 
 #. js-lingui-explicit-id
 #: lefun
