@@ -17,12 +17,7 @@ export function Flag({
 }): ReactNode {
   const myUserId = useMyUserId();
   const max = useSelector((state) =>
-    maxPoints({
-      answers: state.board.answers,
-      letter: state.board.letter,
-      userId: writerId,
-      categoryIndex,
-    }),
+    maxPoints({ board: state.board, userId: writerId, categoryIndex }),
   );
   const pointsGiven = useSelector(
     (state) => state.board.flags[categoryIndex][writerId][myUserId],

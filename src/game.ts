@@ -169,44 +169,23 @@ const normalize = (answer: string): string =>
 const answerKey = (answer: string): string =>
   normalize(answer).replace(/ /g, "");
 
-// The points an answer is worth before flags: 2 for two words or more that all start
-// with the letter, 0 for a duplicate.
-export function maxPoints({
-  answers,
-  letter,
-  userId,
-  categoryIndex,
-}: {
-  answers: B["answers"];
-  letter: string;
-  userId: UserId;
-  categoryIndex: number;
-}): number {
-  const words = normalize(answers[categoryIndex][userId]).split(" ");
-  if (!words[0] || isDuplicateAnswer({ answers, userId, categoryIndex })) {
-    return 0;
-  }
-  const l = normalize(letter);
-  return words.length >= 2 && words.every((w) => w.startsWith(l)) ? 2 : 1;
-}
-
 export type AnswerArgs = {
   board: Pick<B, "answers" | "letter" | "flags" | "userIds">;
   userId: UserId;
   categoryIndex: number;
 };
 
-const answerMaxPoints = ({
-  board,
-  userId,
-  categoryIndex,
-}: AnswerArgs): number =>
-  maxPoints({
-    answers: board.answers,
-    letter: board.letter,
-    userId,
-    categoryIndex,
-  });
+// The points an answer is worth before flags: 2 for two words or more that all start
+// with the letter, 0 for a duplicate.
+export function maxPoints(args: AnswerArgs): number {
+  const { board, userId, categoryIndex } = args;
+  const words = normalize(board.answers[categoryIndex][userId]).split(" ");
+  if (!words[0] || isDuplicateAnswer(args)) {
+    return 0;
+  }
+  const l = normalize(board.letter);
+  return words.length >= 2 && words.every((w) => w.startsWith(l)) ? 2 : 1;
+}
 
 // The points the writer of an answer, and each other player, give it. Without a
 // flag, they give the most points.
@@ -215,7 +194,7 @@ function answerPointsGiven(args: AnswerArgs): {
   byOthers: number[];
 } {
   const { board, userId, categoryIndex } = args;
-  const max = answerMaxPoints(args);
+  const max = maxPoints(args);
   const flags = board.flags[categoryIndex][userId];
   const givenBy = (flaggerId: UserId): number => flags[flaggerId] ?? max;
   return {
@@ -258,7 +237,7 @@ function earlierPoints(args: AnswerArgs): number {
 
 // Whether flags can still change what an answer scores.
 export const canScore = (args: AnswerArgs): boolean =>
-  answerMaxPoints(args) > earlierPoints(args);
+  maxPoints(args) > earlierPoints(args);
 
 export function isAlreadyScored(args: AnswerArgs): boolean {
   const numPoints = points(args);
@@ -281,7 +260,7 @@ export function roundPoints(
 // The flags giving an answer 0 points, and 1 point, as fractions of the flags needed
 // to decide. The writer's own flag decides alone.
 export function flagProgress(args: AnswerArgs): { zero: number; one: number } {
-  const max = answerMaxPoints(args);
+  const max = maxPoints(args);
   if (max === 0) {
     return { zero: 0, one: 0 };
   }
@@ -300,15 +279,11 @@ export function flagProgress(args: AnswerArgs): { zero: number; one: number } {
 
 // Whether another player gave the same answer for the same category.
 export function isDuplicateAnswer({
-  answers,
+  board,
   userId,
   categoryIndex,
-}: {
-  answers: B["answers"];
-  userId: UserId;
-  categoryIndex: number;
-}): boolean {
-  const answersByUser = answers[categoryIndex];
+}: AnswerArgs): boolean {
+  const answersByUser = board.answers[categoryIndex];
   const answer = answerKey(answersByUser[userId]);
   if (!answer) {
     return false;
@@ -423,7 +398,7 @@ const flag: PM<"flag"> = {
   },
   executeNow({ board, userId, payload, ts }) {
     const { categoryIndex, writerId } = payload;
-    const max = answerMaxPoints({ board, userId: writerId, categoryIndex });
+    const max = maxPoints({ board, userId: writerId, categoryIndex });
     const flags = board.flags[categoryIndex][writerId];
     const newPointsGiven = flags[userId] === undefined ? 0 : flags[userId] + 1;
     if (newPointsGiven === max) {

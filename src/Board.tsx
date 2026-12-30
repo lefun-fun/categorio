@@ -349,15 +349,10 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
     isAlreadyScored({ board: state.board, userId, categoryIndex }),
   );
   const isDuplicate = useSelector((state) =>
-    isDuplicateAnswer({ answers: state.board.answers, userId, categoryIndex }),
+    isDuplicateAnswer({ board: state.board, userId, categoryIndex }),
   );
   const max = useSelector((state) =>
-    maxPoints({
-      answers: state.board.answers,
-      letter: state.board.letter,
-      userId,
-      categoryIndex,
-    }),
+    maxPoints({ board: state.board, userId, categoryIndex }),
   );
   const numPoints = useSelector((state) =>
     alreadyScored ? 0 : points({ board: state.board, userId, categoryIndex }),

@@ -347,10 +347,27 @@ test.each(LANGUAGES)("letters for %s", (language) => {
   }
 });
 
+// A board with one category.
+const answerBoard = (
+  answers: Record<string, string>,
+  letter = "C",
+): AnswerArgs["board"] => ({
+  answers: [answers],
+  letter,
+  flags: [{}],
+  userIds: Object.keys(answers),
+});
+
 test("isDuplicateAnswer", () => {
-  const answers = [{ a: "Apple", b: " apple ", c: "Ant", d: "", e: "" }];
+  const board = answerBoard({
+    a: "Apple",
+    b: " apple ",
+    c: "Ant",
+    d: "",
+    e: "",
+  });
   const check = (userId: string): boolean =>
-    isDuplicateAnswer({ answers, userId, categoryIndex: 0 });
+    isDuplicateAnswer({ board, userId, categoryIndex: 0 });
 
   expect(check("a")).toBe(true);
   expect(check("b")).toBe(true);
@@ -359,7 +376,11 @@ test("isDuplicateAnswer", () => {
   expect(check("d")).toBe(false);
 
   const isDuplicate = (a: string, b: string): boolean =>
-    isDuplicateAnswer({ answers: [{ a, b }], userId: "a", categoryIndex: 0 });
+    isDuplicateAnswer({
+      board: answerBoard({ a, b }),
+      userId: "a",
+      categoryIndex: 0,
+    });
   expect(isDuplicate("Coca  Cola", "coca cola")).toBe(true);
   expect(isDuplicate("Coca-Cola", "Coca Cola")).toBe(true);
   expect(isDuplicate("CocaCola", "Coca Cola")).toBe(true);
@@ -376,8 +397,7 @@ const C = "C";
 test("maxPoints", () => {
   const check = (answer: string, letter = C): number =>
     maxPoints({
-      answers: [{ a: answer }],
-      letter,
+      board: answerBoard({ a: answer }, letter),
       userId: "a",
       categoryIndex: 0,
     });
@@ -397,10 +417,10 @@ test("maxPoints", () => {
   expect(check("...")).toBe(0);
 
   // Duplicates are worth nothing.
-  const duplicates = [{ a: "Carnival", b: "Carnaval", c: "carnaval" }];
+  const board = answerBoard({ a: "Carnival", b: "Carnaval", c: "carnaval" });
   expect(
     ["a", "b", "c"].map((userId) =>
-      maxPoints({ answers: duplicates, letter: C, userId, categoryIndex: 0 }),
+      maxPoints({ board, userId, categoryIndex: 0 }),
     ),
   ).toEqual([1, 0, 0]);
 });
