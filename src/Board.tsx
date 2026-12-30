@@ -86,7 +86,7 @@ function Letter(): ReactNode {
   const letter = useSelector((state) => state.board.letter);
   return (
     <div
-      className={`h-10 w-10 text-4xl font-medium
+      className={`h-10 w-10 text-3xl font-medium
         bg-white border border-black text-neutral-800 rounded-sm shadow-md
         flex items-center justify-center`}
     >
