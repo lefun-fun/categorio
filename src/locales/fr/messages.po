@@ -36,7 +36,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: lefun
 msgid "lefun.description"
-msgstr "Une lettre, dix catégories, et le temps file ! Pour chaque catégorie, trouvez une réponse qui commence par la lettre, puis révisez ensemble les réponses de tout le monde. Seules les réponses originales comptent : les grands esprits se rencontrent, mais ne marquent pas de points. Trouverez-vous le mot auquel personne d'autre n'a pensé ?"
+msgstr "Une lettre, dix catégories, et le temps file! Pour chaque catégorie, trouvez une réponse qui commence par la lettre, puis corrigez ensemble les réponses de tout le monde. Seules les réponses originales comptent : les grands esprits se rencontrent, mais ne marquent pas de points. Trouverez-vous le mot auquel personne d'autre n'a pensé?"
 
 #. js-lingui-explicit-id
 #: lefun
@@ -70,11 +70,11 @@ msgstr "Français"
 
 #: src/Board.tsx
 msgid "{names} win!"
-msgstr "{names} gagnent !"
+msgstr "{names} gagnent!"
 
 #: src/Board.tsx
 msgid "{names} wins!"
-msgstr "{names} gagne !"
+msgstr "{names} gagne!"
 
 #: src/Board.tsx
 msgid "{numPoints}<0>pts</0>"
@@ -82,7 +82,7 @@ msgstr "{numPoints}<0>pts</0>"
 
 #: src/Board.tsx
 msgid "already scored"
-msgstr "déjà compté"
+msgstr "déjà comptée"
 
 #: src/Board.tsx
 msgid "duplicate"
@@ -90,11 +90,11 @@ msgstr "doublon"
 
 #: src/Board.tsx
 msgid "Final scores"
-msgstr "Scores finaux"
+msgstr "Fin de partie"
 
 #: src/Flag.tsx
 msgid "Flag"
-msgstr "Signaler"
+msgstr "Contester"
 
 #: src/Board.tsx
 msgid "Leaderboard"
@@ -102,7 +102,7 @@ msgstr "Classement"
 
 #: src/Board.tsx
 msgid "Next round"
-msgstr "Ronde suivante"
+msgstr "Manche suivante"
 
 #: src/Board.tsx
 msgid "Ready"
@@ -110,12 +110,12 @@ msgstr "Prêt"
 
 #: src/Board.tsx
 msgid "Review"
-msgstr "Revue"
+msgstr "Correction"
 
 #. placeholder {0}: round + 1
 #: src/Board.tsx
 msgid "Round {0}/{numRounds}"
-msgstr "Ronde {0}/{numRounds}"
+msgstr "Manche {0}/{numRounds}"
 
 #: src/Board.tsx
 msgid "Undo"
@@ -123,4 +123,4 @@ msgstr "Annuler"
 
 #: src/Board.tsx
 msgid "Write"
-msgstr "Écriture"
+msgstr "Écrivez!"
