@@ -5,11 +5,10 @@ export default function TextBox({
   caption,
   text,
   readOnly = false,
-  strikeThrough,
+  strikeThrough = false,
   faded = false,
   onChange,
   maxLength,
-  captionNote,
   end,
   children,
 }: {
@@ -18,14 +17,13 @@ export default function TextBox({
   text: string;
   // Only shows the text, wrapped instead of cut, with the caption on top.
   readOnly?: boolean;
-  strikeThrough: boolean;
+  // For a read-only box.
+  strikeThrough?: boolean;
   faded?: boolean;
+  end?: ReactNode;
+  // For an input.
   onChange?: (text: string) => void;
   maxLength?: number;
-  // Shown after the caption, when it is on top.
-  captionNote?: ReactNode;
-  // Shown at the end of the input.
-  end?: ReactNode;
   children?: ReactNode;
 }): ReactNode {
   const [focused, setFocused] = useState(false);
@@ -33,14 +31,9 @@ export default function TextBox({
 
   const captionOnTop = readOnly || focused || text;
 
-  const boxClassName = classNames(
-    "px-3.5 w-full",
-    end !== undefined && "pr-12",
-    "pb-1.5 pt-2",
-    "border border-neutral-400 rounded-xs",
-    "text-neutral-800 font-medium text-lg",
-    strikeThrough && "line-through",
-  );
+  const boxClassName =
+    "w-full pb-1.5 pt-2 border border-neutral-400 rounded-xs";
+  const textClassName = "text-neutral-800 font-medium text-lg";
 
   return (
     <div className={classNames("relative", faded && "opacity-50")}>
@@ -56,12 +49,6 @@ export default function TextBox({
         )}
       >
         {caption}
-        {captionOnTop && captionNote && (
-          <span className="text-neutral-500">
-            {" · "}
-            {captionNote}
-          </span>
-        )}
       </label>
       {readOnly ? (
         // Slightly tighter lines than the input's, when the text wraps, but as high
@@ -69,10 +56,21 @@ export default function TextBox({
         <div
           className={classNames(
             boxClassName,
-            "wrap-anywhere leading-snug min-h-[2.75rem] flex items-center",
+            "pl-3.5",
+            end === undefined ? "pr-3.5" : "pr-2",
+            "min-h-[2.75rem] flex items-center gap-2",
           )}
         >
-          {text}
+          <div
+            className={classNames(
+              textClassName,
+              "leading-snug flex-1 min-w-0 wrap-anywhere",
+              strikeThrough && "line-through",
+            )}
+          >
+            {text}
+          </div>
+          {end}
         </div>
       ) : (
         <input
@@ -81,6 +79,8 @@ export default function TextBox({
           maxLength={maxLength}
           className={classNames(
             boxClassName,
+            textClassName,
+            "px-3.5",
             "focus:caret-primary focus:outline-2 focus:outline-primary",
           )}
           value={text}
@@ -88,9 +88,6 @@ export default function TextBox({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
         ></input>
-      )}
-      {end !== undefined && (
-        <div className="absolute right-2 top-1/2 -translate-y-1/2">{end}</div>
       )}
       {children}
     </div>

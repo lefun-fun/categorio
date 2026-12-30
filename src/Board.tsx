@@ -166,7 +166,6 @@ function AnswerInput({ categoryIndex }: { categoryIndex: number }): ReactNode {
             }
           : undefined
       }
-      strikeThrough={false}
     />
   );
 }
@@ -448,7 +447,6 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
           readOnly={true}
           strikeThrough={numPoints === 0}
           faded={!answerCanScore}
-          captionNote={alreadyScored && <Trans>already scored</Trans>}
           end={
             answerCanScore ? (
               <span
@@ -465,6 +463,10 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
                   <span className="text-xs">pts</span>
                 </Trans>
               </span>
+            ) : alreadyScored ? (
+              <ReviewNote>
+                <Trans>already scored</Trans>
+              </ReviewNote>
             ) : undefined
           }
         >
@@ -487,6 +489,11 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
   );
 }
 
+// Why an answer doesn't score.
+function ReviewNote({ children }: { children: ReactNode }): ReactNode {
+  return <span className="text-xs text-neutral-500">{children}</span>;
+}
+
 function ReviewDuplicate({ writerIds }: { writerIds: UserId[] }): ReactNode {
   // The first writer's, as the others only differ in ways that don't count.
   const answer = useSelector(
@@ -501,7 +508,11 @@ function ReviewDuplicate({ writerIds }: { writerIds: UserId[] }): ReactNode {
           readOnly={true}
           strikeThrough={true}
           faded={true}
-          captionNote={<Trans>duplicate</Trans>}
+          end={
+            <ReviewNote>
+              <Trans>duplicate</Trans>
+            </ReviewNote>
+          }
         />
       </div>
       <div className="w-6" />
