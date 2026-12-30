@@ -191,7 +191,9 @@ function ReviewPhase(): ReactNode {
           </div>
         }
       />
-      <div className="flex justify-center">{category}</div>
+      <div className="px-2 py-2 text-center text-xl font-semibold">
+        {category}
+      </div>
       <div className="flex-1 flex flex-col p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
         {writerIds.map((userId: UserId) => (
           <ReviewPlayer key={userId} userId={userId} />
