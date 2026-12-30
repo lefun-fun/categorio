@@ -335,6 +335,18 @@ test("isDuplicateAnswer", () => {
   expect(check("c")).toBe(false);
   // Empty answers are never duplicates.
   expect(check("d")).toBe(false);
+
+  const isDuplicate = (a: string, b: string): boolean =>
+    isDuplicateAnswer({ answers: [{ a, b }], userId: "a", categoryIndex: 0 });
+  expect(isDuplicate("Coca  Cola", "coca cola")).toBe(true);
+  expect(isDuplicate("Coca-Cola", "Coca Cola")).toBe(true);
+  expect(isDuplicate("CocaCola", "Coca Cola")).toBe(true);
+  expect(isDuplicate("Ice cream", "Icecream")).toBe(true);
+  expect(isDuplicate("Jus d’orange", "jus d'orange")).toBe(true);
+  expect(isDuplicate("Œuf", "oeuf")).toBe(true);
+  expect(isDuplicate("Москва", "москва")).toBe(true);
+  expect(isDuplicate("Москва", "Минск")).toBe(false);
+  expect(isDuplicate("?!", "...")).toBe(false);
 });
 
 const C = "C";
@@ -352,13 +364,15 @@ test("maxPoints", () => {
   expect(check("Coca Cola")).toBe(2);
   expect(check(" coca  cola ")).toBe(2);
   expect(check("Crazy Cool Cat")).toBe(2);
-  expect(check("Coca-Cola")).toBe(1);
+  expect(check("Coca-Cola")).toBe(2);
+  expect(check("C'est cool")).toBe(2);
   expect(check("Cycling Comething lots of letters")).toBe(1);
   expect(check("Écureuil énervé", "E")).toBe(2);
   // Players flag answers that do not start with the letter.
   expect(check("Store")).toBe(1);
   expect(check("")).toBe(0);
   expect(check("  ")).toBe(0);
+  expect(check("...")).toBe(0);
 
   // Duplicates are worth nothing.
   const duplicates = [{ a: "Carnival", b: "Carnaval", c: "carnaval" }];

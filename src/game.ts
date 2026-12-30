@@ -144,8 +144,24 @@ type SideEffects = MoveSideEffects<PMT, BMT, PS>;
 
 const sum = (numbers: number[]): number => numbers.reduce((a, b) => a + b, 0);
 
+// Without accents, case, punctuation or extra spaces, but keeping the letters of every
+// alphabet. Apostrophes join words ("C'est" is one word), other punctuation
+// separates them ("Coca-Cola" is two).
 const normalize = (answer: string): string =>
-  answer.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+  answer
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
+    .replace(/['‘’ʼ]/g, "")
+    .replace(/[\p{P}\p{S}]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+// To compare answers, also without spaces: "Ice cream" is "Icecream".
+const answerKey = (answer: string): string =>
+  normalize(answer).replace(/ /g, "");
 
 // The points an answer is worth before flags: 2 for two words or more that all start
 // with the letter, 0 for a duplicate.
@@ -160,7 +176,7 @@ export function maxPoints({
   userId: UserId;
   categoryIndex: number;
 }): number {
-  const words = normalize(answers[categoryIndex][userId]).split(/\s+/);
+  const words = normalize(answers[categoryIndex][userId]).split(" ");
   if (!words[0] || isDuplicateAnswer({ answers, userId, categoryIndex })) {
     return 0;
   }
@@ -218,13 +234,13 @@ export function points(args: AnswerArgs): number {
 // The most the same answer from the same player scored in a previous category.
 function earlierPoints(args: AnswerArgs): number {
   const { board, userId, categoryIndex } = args;
-  const answer = normalize(board.answers[categoryIndex][userId]);
+  const answer = answerKey(board.answers[categoryIndex][userId]);
   return Math.max(
     0,
     ...board.answers
       .slice(0, categoryIndex)
       .map((answersByUser, i) =>
-        normalize(answersByUser[userId]) === answer
+        answerKey(answersByUser[userId]) === answer
           ? points({ board, userId, categoryIndex: i })
           : 0,
       ),
@@ -249,7 +265,7 @@ export function roundPoints(
 ): number {
   const best = new Map<string, number>();
   board.answers.forEach((answersByUser, categoryIndex) => {
-    const answer = normalize(answersByUser[userId]);
+    const answer = answerKey(answersByUser[userId]);
     const numPoints = points({ board, userId, categoryIndex });
     best.set(answer, Math.max(best.get(answer) ?? 0, numPoints));
   });
@@ -287,12 +303,12 @@ export function isDuplicateAnswer({
   categoryIndex: number;
 }): boolean {
   const answersByUser = answers[categoryIndex];
-  const answer = normalize(answersByUser[userId]);
+  const answer = answerKey(answersByUser[userId]);
   if (!answer) {
     return false;
   }
   return Object.entries(answersByUser).some(
-    ([otherId, other]) => otherId !== userId && normalize(other) === answer,
+    ([otherId, other]) => otherId !== userId && answerKey(other) === answer,
   );
 }
 
