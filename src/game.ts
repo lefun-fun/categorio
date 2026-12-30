@@ -116,6 +116,10 @@ export type PMT = {
   nextRound: NextRoundPayload;
 };
 
+type EndWritePayload = {
+  round: number;
+};
+
 type ReviewTimeUpPayload = {
   // The category whose timer scheduled the move.
   round: number;
@@ -123,7 +127,7 @@ type ReviewTimeUpPayload = {
 };
 
 export type BMT = {
-  endWrite: null;
+  endWrite: EndWritePayload;
   reviewTimeUp: ReviewTimeUpPayload;
   startRound: StartRoundPayload;
 };
@@ -315,7 +319,7 @@ const emptyAnswers = (numCategories: number): string[] =>
 
 const startWriteTimer = (board: B, ts: number, _: SideEffects): void => {
   board.phaseEndsAt = ts + board.writeDuration;
-  _.delayMove("endWrite", board.writeDuration);
+  _.delayMove("endWrite", { round: board.round }, board.writeDuration);
 };
 
 const initMove: BM = {
@@ -351,8 +355,11 @@ function startCategoryReview(board: B, ts: number, _: SideEffects): void {
   }
 }
 
-const endWrite: BM = {
-  execute({ board, playerboards, ts, _ }) {
+const endWrite: BM<EndWritePayload> = {
+  execute({ board, playerboards, payload, ts, _ }) {
+    if (board.phase !== "write" || board.round !== payload.round) {
+      return;
+    }
     board.phase = "review";
     board.categoryIndex = 0;
 

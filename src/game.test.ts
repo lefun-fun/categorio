@@ -205,6 +205,18 @@ test("malformed moves", () => {
   ).toThrow();
 });
 
+test("a stale endWrite does nothing", () => {
+  const match = new MatchTester<GS, G>({ game, numPlayers: 1 });
+  const [p0] = match.board.userIds;
+  match.fastForward(match.board.writeDuration);
+  match.makeMove(p0, "ready", { categoryIndex: 0, isReady: true });
+  expect(match.board.categoryIndex).toBe(1);
+
+  match._makeBoardMove("endWrite", { round: 0 });
+  expect(match.board.phase).toBe("review");
+  expect(match.board.categoryIndex).toBe(1);
+});
+
 test("rounds", () => {
   const match = new MatchTester<GS, G>({ game, numPlayers: 2 });
   const [p0, p1] = match.board.userIds;
