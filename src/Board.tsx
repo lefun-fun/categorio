@@ -13,6 +13,7 @@ import {
   canScore,
   flagProgress,
   isAlreadyScored,
+  MAX_ANSWER_LENGTH,
   maxPoints,
   Phase,
   points,
@@ -139,6 +140,7 @@ function AnswerInput({ categoryIndex }: { categoryIndex: number }): ReactNode {
     <TextBox
       caption={category}
       text={newAnswer}
+      maxLength={MAX_ANSWER_LENGTH}
       readOnly={!isPlayer}
       onChange={(text: string) => {
         setNewAnswer(text);

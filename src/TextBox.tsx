@@ -9,6 +9,7 @@ export default function TextBox({
   faded = false,
   emphasis = false,
   onChange,
+  maxLength,
   captionAlwaysOnTop = false,
   captionNote,
   end,
@@ -21,6 +22,7 @@ export default function TextBox({
   faded?: boolean;
   emphasis?: boolean;
   onChange?: (text: string) => void;
+  maxLength?: number;
   captionAlwaysOnTop?: boolean;
   // Shown after the caption, when it is on top.
   captionNote?: ReactNode;
@@ -55,6 +57,7 @@ export default function TextBox({
         type="text"
         placeholder={captionOnTop ? "" : caption}
         readOnly={readOnly}
+        maxLength={maxLength}
         className={classNames(
           "px-3.5 w-full",
           end !== undefined && "pr-12",

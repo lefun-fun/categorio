@@ -13,6 +13,7 @@ import {
   isDuplicateAnswer,
   LANGUAGES,
   LETTERS,
+  MAX_ANSWER_LENGTH,
   maxPoints,
   points,
   roundPoints,
@@ -165,6 +166,43 @@ test("review timer", () => {
   }
   expect(match.board.phase).toBe("leaderboard");
   expect(match.board.points).toEqual([{ [p0]: 0, [p1]: 0 }]);
+});
+
+test("malformed moves", () => {
+  const match = new MatchTester<GS, G>({ game, numPlayers: 2 });
+  const [p0] = match.board.userIds;
+  const numCategories = match.board.categories.length;
+
+  const writes = [
+    { categoryIndex: -1, answer: "" },
+    { categoryIndex: numCategories, answer: "" },
+    { categoryIndex: 0.5, answer: "" },
+    { categoryIndex: "length", answer: "" },
+    { categoryIndex: 0, answer: null },
+    { categoryIndex: 0, answer: "a".repeat(MAX_ANSWER_LENGTH + 1) },
+  ];
+  for (const payload of writes) {
+    expect(() =>
+      match.makeMove(
+        p0,
+        "write",
+        payload as { categoryIndex: number; answer: string },
+      ),
+    ).toThrow();
+  }
+  match.makeMove(p0, "write", {
+    categoryIndex: 0,
+    answer: "a".repeat(MAX_ANSWER_LENGTH),
+  });
+
+  match.fastForward(match.board.writeDuration);
+  expect(match.board.phase).toBe("review");
+  expect(() =>
+    match.makeMove(p0, "ready", {
+      categoryIndex: 0,
+      isReady: "yes" as unknown as boolean,
+    }),
+  ).toThrow();
 });
 
 test("rounds", () => {

@@ -21,6 +21,8 @@ const REVIEW_DURATION = 20 * 1000;
 const QUICK_REVIEW_DURATION = 5 * 1000;
 const NUM_ROUNDS = 3;
 
+export const MAX_ANSWER_LENGTH = 60;
+
 // The letters a round can use, without the ones that start too few words.
 // Languages include a region, so that we can add e.g. France French later.
 export const LANGUAGES = ["en_US", "fr_CA"] as const;
@@ -291,8 +293,16 @@ export function isDuplicateAnswer({
 }
 
 const write: PM<"write"> = {
-  canDo({ board }) {
-    return board.phase === "write";
+  canDo({ board, payload }) {
+    const { categoryIndex, answer } = payload;
+    return (
+      board.phase === "write" &&
+      Number.isInteger(categoryIndex) &&
+      categoryIndex >= 0 &&
+      categoryIndex < board.categories.length &&
+      typeof answer === "string" &&
+      answer.length <= MAX_ANSWER_LENGTH
+    );
   },
   executeNow({ playerboard, payload }) {
     const { answer, categoryIndex } = payload;
@@ -444,7 +454,9 @@ function nextCategory(board: B, ts: number, _: SideEffects): void {
 const ready: PM<"ready"> = {
   canDo({ board, payload }) {
     return (
-      board.phase === "review" && board.categoryIndex === payload.categoryIndex
+      board.phase === "review" &&
+      board.categoryIndex === payload.categoryIndex &&
+      typeof payload.isReady === "boolean"
     );
   },
   executeNow({ board, userId, payload, ts, _ }) {
@@ -509,7 +521,8 @@ const nextRound: PM<"nextRound"> = {
     return (
       board.phase === "leaderboard" &&
       board.round === payload.round &&
-      board.round < board.numRounds - 1
+      board.round < board.numRounds - 1 &&
+      typeof payload.isReady === "boolean"
     );
   },
   executeNow({ board, userId, payload }) {
