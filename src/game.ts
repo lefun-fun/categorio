@@ -10,12 +10,8 @@ import {
 
 import { CATEGORIES } from "./categories";
 
-// Shorter matches, for quick testing.
-// TODO Switch to the production values before going live.
-const WRITE_DURATION = 15 * 1000;
-// const WRITE_DURATION = 3 * 60 * 1000;
-const NUM_CATEGORIES = 3;
-// const NUM_CATEGORIES = 10;
+const WRITE_DURATION = 3 * 60 * 1000;
+const NUM_CATEGORIES = 10;
 const LEADERBOARD_DURATION = 10 * 1000;
 const REVIEW_DURATION = 20 * 1000;
 const MAX_REVIEW_DURATION = 120 * 1000;
