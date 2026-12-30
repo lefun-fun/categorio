@@ -34,6 +34,7 @@ import {
   useSelectorShallow,
 } from "./hooks";
 import { reviewOrder } from "./review";
+import { ScrollList } from "./ScrollList";
 import TextBox from "./TextBox";
 import { useFonts } from "./useFonts";
 
@@ -194,11 +195,11 @@ function ReviewPhase(): ReactNode {
       <div className="px-2 py-2 text-center text-xl font-medium">
         {category}
       </div>
-      <div className="flex-1 flex flex-col p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
+      <ScrollList className="flex-1 flex flex-col p-2 vmd:p-3 space-y-3.5">
         {firstWriterIds.map((userId) => (
           <ReviewAnswer key={userId} firstWriterId={userId} />
         ))}
-      </div>
+      </ScrollList>
       <ReadyButton
         label={<Trans>Ready</Trans>}
         onToggle={(isReady) => makeMove("ready", { categoryIndex, isReady })}
@@ -228,7 +229,7 @@ function LeaderboardPhase(): ReactNode {
           winnerIds={userIds.filter((userId) => totals[userId] === topTotal)}
         />
       )}
-      <div className="flex-1 flex flex-col p-2 vmd:p-3 space-y-2 overflow-y-auto">
+      <ScrollList className="flex-1 flex flex-col p-2 vmd:p-3 space-y-2">
         {sortedUserIds.map((userId) => (
           <LeaderboardPlayer
             key={userId}
@@ -239,7 +240,7 @@ function LeaderboardPhase(): ReactNode {
             topTotal={topTotal}
           />
         ))}
-      </div>
+      </ScrollList>
       {!ended && (
         <ReadyButton
           label={<Trans>Next round</Trans>}
@@ -368,7 +369,7 @@ function WritePhase(): ReactNode {
   return (
     <>
       <Header center={<Letter />} right={<Countdown redFrom={10} />} />
-      <div className="flex-1 flex flex-col justify-between p-2 vmd:p-3 space-y-3.5 overflow-y-auto">
+      <ScrollList className="flex-1 flex flex-col justify-between p-2 vmd:p-3 space-y-3.5">
         {Array(numCategories)
           .fill(null)
           .map((_, categoryIndex) => (
@@ -380,7 +381,7 @@ function WritePhase(): ReactNode {
               categoryIndex={categoryIndex}
             />
           ))}
-      </div>
+      </ScrollList>
     </>
   );
 }
