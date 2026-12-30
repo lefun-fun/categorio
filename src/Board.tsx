@@ -156,11 +156,14 @@ function AnswerInput({ categoryIndex }: { categoryIndex: number }): ReactNode {
       caption={category}
       text={newAnswer}
       maxLength={MAX_ANSWER_LENGTH}
-      readOnly={!isPlayer}
-      onChange={(text: string) => {
-        setNewAnswer(text);
-        makeMove("write", { categoryIndex, answer: text });
-      }}
+      onChange={
+        isPlayer
+          ? (text: string) => {
+              setNewAnswer(text);
+              makeMove("write", { categoryIndex, answer: text });
+            }
+          : undefined
+      }
       strikeThrough={false}
     />
   );
@@ -382,9 +385,9 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
         <TextBox
           caption={username || ""}
           text={answer}
+          readOnly={true}
           strikeThrough={numPoints === 0}
           faded={!answerCanScore}
-          readOnly={true}
           captionAlwaysOnTop={true}
           emphasis={userId === myUserId}
           captionNote={

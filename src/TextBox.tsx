@@ -4,7 +4,7 @@ import { ReactNode, useState } from "react";
 export default function TextBox({
   caption,
   text,
-  readOnly,
+  readOnly = false,
   strikeThrough,
   faded = false,
   emphasis = false,
@@ -17,7 +17,8 @@ export default function TextBox({
 }: {
   caption: string;
   text: string;
-  readOnly: boolean;
+  // Only shows the text, wrapped instead of cut.
+  readOnly?: boolean;
   strikeThrough: boolean;
   faded?: boolean;
   emphasis?: boolean;
@@ -33,6 +34,15 @@ export default function TextBox({
   const [focused, setFocused] = useState(false);
 
   const captionOnTop = focused || text || captionAlwaysOnTop;
+
+  const boxClassName = classNames(
+    "px-3.5 w-full",
+    end !== undefined && "pr-12",
+    "pb-1.5 pt-2",
+    "border border-neutral-400 rounded-xs",
+    "text-neutral-800 font-medium text-lg",
+    strikeThrough && "line-through",
+  );
 
   return (
     <div className={classNames("relative", faded && "opacity-50")}>
@@ -53,34 +63,33 @@ export default function TextBox({
           )}
         </div>
       )}
-      <input
-        type="text"
-        placeholder={captionOnTop ? "" : caption}
-        readOnly={readOnly}
-        maxLength={maxLength}
-        className={classNames(
-          "px-3.5 w-full",
-          end !== undefined && "pr-12",
-          "pb-1.5 pt-2",
-          "border border-neutral-400 rounded-xs",
-          "text-neutral-800 placeholder:text-neutral-700",
-          "font-medium placeholder:font-light",
-          "text-lg placeholder:text-base",
-          readOnly
-            ? "focus:caret-transparent focus:outline-hidden"
-            : "focus:caret-primary focus:outline-primary",
-          strikeThrough ? "line-through" : "",
-        )}
-        value={text}
-        onChange={(e) => {
-          if (onChange) {
-            const { value } = e.target;
-            onChange(value);
-          }
-        }}
-        onFocus={() => !readOnly && setFocused(true)}
-        onBlur={() => !readOnly && setFocused(false)}
-      ></input>
+      {readOnly ? (
+        // Slightly tighter lines than the input's, when the text wraps, but as high
+        // on one line.
+        <div
+          className={classNames(
+            boxClassName,
+            "wrap-anywhere leading-snug min-h-[2.75rem] flex items-center",
+          )}
+        >
+          {text}
+        </div>
+      ) : (
+        <input
+          type="text"
+          placeholder={captionOnTop ? "" : caption}
+          maxLength={maxLength}
+          className={classNames(
+            boxClassName,
+            "placeholder:text-neutral-700 placeholder:font-light placeholder:text-base",
+            "focus:caret-primary focus:outline-primary",
+          )}
+          value={text}
+          onChange={(e) => onChange?.(e.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+        ></input>
+      )}
       {end !== undefined && (
         <div className="absolute right-2 top-1/2 -translate-y-1/2">{end}</div>
       )}
