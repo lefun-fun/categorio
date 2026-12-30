@@ -57,6 +57,7 @@ function Header({
   right?: ReactNode;
 }): ReactNode {
   const round = useSelector((state) => state.board.round);
+  const numRounds = useSelector((state) => state.board.numRounds);
   const phase = useSelector((state) => state.board.phase);
   const ended = useSelector((state) => matchHasEnded(state.board));
 
@@ -67,7 +68,9 @@ function Header({
       {/* `min-w-0` so that both sides keep the same width whatever they show. */}
       <div className="flex-1 min-w-0">
         <div className="flex flex-col leading-5 text-neutral-700">
-          <Trans>Round {round + 1}</Trans>
+          <Trans>
+            Round {round + 1}/{numRounds}
+          </Trans>
           <span className="text-primary font-medium">
             {ended ? <Trans>Final scores</Trans> : _(phaseNames[phase])}
           </span>

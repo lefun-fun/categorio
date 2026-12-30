@@ -114,8 +114,8 @@ msgstr "Revue"
 
 #. placeholder {0}: round + 1
 #: src/Board.tsx
-msgid "Round {0}"
-msgstr "Ronde {0}"
+msgid "Round {0}/{numRounds}"
+msgstr "Ronde {0}/{numRounds}"
 
 #: src/Board.tsx
 msgid "Undo"
