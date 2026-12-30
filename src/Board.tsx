@@ -428,7 +428,6 @@ function ReviewPlayer({ userId }: { userId: UserId }): ReactNode {
           readOnly={true}
           strikeThrough={numPoints === 0}
           faded={!answerCanScore}
-          captionAlwaysOnTop={true}
           emphasis={userId === myUserId}
           captionNote={
             isDuplicate ? (

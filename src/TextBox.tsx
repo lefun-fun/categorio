@@ -1,5 +1,5 @@
 import classNames from "classnames";
-import { ReactNode, useState } from "react";
+import { ReactNode, useId, useState } from "react";
 
 export default function TextBox({
   caption,
@@ -10,21 +10,20 @@ export default function TextBox({
   emphasis = false,
   onChange,
   maxLength,
-  captionAlwaysOnTop = false,
   captionNote,
   end,
   children,
 }: {
-  caption: string;
+  // Inside the empty input, and on top of the box otherwise.
+  caption: ReactNode;
   text: string;
-  // Only shows the text, wrapped instead of cut.
+  // Only shows the text, wrapped instead of cut, with the caption on top.
   readOnly?: boolean;
   strikeThrough: boolean;
   faded?: boolean;
   emphasis?: boolean;
   onChange?: (text: string) => void;
   maxLength?: number;
-  captionAlwaysOnTop?: boolean;
   // Shown after the caption, when it is on top.
   captionNote?: ReactNode;
   // Shown at the end of the input.
@@ -32,8 +31,9 @@ export default function TextBox({
   children?: ReactNode;
 }): ReactNode {
   const [focused, setFocused] = useState(false);
+  const inputId = useId();
 
-  const captionOnTop = focused || text || captionAlwaysOnTop;
+  const captionOnTop = readOnly || focused || text;
 
   const boxClassName = classNames(
     "px-3.5 w-full",
@@ -46,23 +46,26 @@ export default function TextBox({
 
   return (
     <div className={classNames("relative", faded && "opacity-50")}>
-      {captionOnTop && (
-        <div
-          className={classNames(
-            "absolute -top-2 left-2 max-w-[calc(100%-1rem)] truncate bg-white text-xs px-0.5",
-            focused ? "text-primary" : "text-neutral-700",
-            emphasis && "font-medium",
-          )}
-        >
-          {caption}
-          {captionNote && (
-            <span className="font-normal text-neutral-500">
-              {" · "}
-              {captionNote}
-            </span>
-          )}
-        </div>
-      )}
+      <label
+        htmlFor={readOnly ? undefined : inputId}
+        className={classNames(
+          "absolute truncate",
+          captionOnTop
+            ? "-top-2 left-2 max-w-[calc(100%-1rem)] bg-white text-xs px-0.5"
+            : // Where the input's text goes, a little below the middle.
+              "top-1/2 -translate-y-1/2 mt-px inset-x-px px-3.5 font-light",
+          focused ? "text-primary" : "text-neutral-700",
+          emphasis && "font-medium",
+        )}
+      >
+        {caption}
+        {captionOnTop && captionNote && (
+          <span className="font-normal text-neutral-500">
+            {" · "}
+            {captionNote}
+          </span>
+        )}
+      </label>
       {readOnly ? (
         // Slightly tighter lines than the input's, when the text wraps, but as high
         // on one line.
@@ -76,12 +79,11 @@ export default function TextBox({
         </div>
       ) : (
         <input
+          id={inputId}
           type="text"
-          placeholder={captionOnTop ? "" : caption}
           maxLength={maxLength}
           className={classNames(
             boxClassName,
-            "placeholder:text-neutral-700 placeholder:font-light placeholder:text-base",
             "focus:caret-primary focus:outline-primary",
           )}
           value={text}
