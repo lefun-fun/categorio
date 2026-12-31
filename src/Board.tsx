@@ -527,7 +527,8 @@ export function Board(): ReactNode {
   const Content = phaseToComponent[phase];
   return (
     <div className="flex flex-col items-center justify-center w-full h-full overflow-hidden">
-      <div className="w-full max-w-96 h-full max-h-vmd bg-board flex flex-col rounded-sm">
+      {/* Phones get the whole screen. */}
+      <div className="w-full max-w-96 h-full sm:max-h-vmd bg-board flex flex-col rounded-sm">
         <Content />
       </div>
     </div>
