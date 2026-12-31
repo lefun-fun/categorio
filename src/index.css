@@ -1,13 +1,17 @@
 @import "tailwindcss";
 
-/* Max height before we start capping on desktop, optimised to fit our 10 categories. */
-@custom-variant vmd (@media (min-height: 740px));
+/* As tall as `--board-max-height`. */
+@custom-variant vmd (@media (min-height: 860px));
 
 @theme {
   --text-xxs: 0.675rem;
   --color-primary: #e00094;
   --color-board: var(--color-neutral-50);
-  --spacing-vmd: 740px;
+}
+
+:root {
+  /* At least as tall as phones, so that they get the whole screen. */
+  --board-max-height: 860px;
 }
 
 html {
